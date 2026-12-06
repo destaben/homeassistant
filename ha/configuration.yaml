@@ -267,6 +267,60 @@ mqtt:
 
 template:
   - binary_sensor:
+      # Presence corrected with Wi-Fi: GPS can report "away" while the phone is
+      # on the home Wi-Fi. That combination is a GPS error, so the phone counts as home.
+      # The home SSID is read from the cameras' own SSID sensors (no SSID in this repo).
+      # Needs the Companion App SSID sensors enabled (iOS: SSID, Android: WiFi connection).
+      - name: "Presence destaben"
+        unique_id: presence_destaben
+        device_class: presence
+        # Unavailable (not "off") when GPS is unknown and there is no Wi-Fi evidence,
+        # so home.empty never treats an unreliable reading as "away".
+        availability: >-
+          {% set home_ssids = [states('sensor.tapo_camera_2f13_network_ssid'),
+                               states('sensor.tapo_camera_3ca0_network_ssid')]
+                              | reject('in', ['unknown', 'unavailable', 'none', '']) | list %}
+          {{ states('person.destaben') not in ['unknown', 'unavailable']
+             or states('sensor.david_iphone_ssid') in home_ssids }}
+        state: >-
+          {% set home_ssids = [states('sensor.tapo_camera_2f13_network_ssid'),
+                               states('sensor.tapo_camera_3ca0_network_ssid')]
+                              | reject('in', ['unknown', 'unavailable', 'none', '']) | list %}
+          {{ is_state('person.destaben', 'home')
+             or states('sensor.david_iphone_ssid') in home_ssids }}
+        attributes:
+          gps_home: "{{ is_state('person.destaben', 'home') }}"
+          wifi_home: >-
+            {% set home_ssids = [states('sensor.tapo_camera_2f13_network_ssid'),
+                                 states('sensor.tapo_camera_3ca0_network_ssid')]
+                                | reject('in', ['unknown', 'unavailable', 'none', '']) | list %}
+            {{ states('sensor.david_iphone_ssid') in home_ssids }}
+
+      - name: "Presence carolmontaes"
+        unique_id: presence_carolmontaes
+        device_class: presence
+        # Unavailable (not "off") when GPS is unknown and there is no Wi-Fi evidence,
+        # so home.empty never treats an unreliable reading as "away".
+        availability: >-
+          {% set home_ssids = [states('sensor.tapo_camera_2f13_network_ssid'),
+                               states('sensor.tapo_camera_3ca0_network_ssid')]
+                              | reject('in', ['unknown', 'unavailable', 'none', '']) | list %}
+          {{ states('person.carolmontaes') not in ['unknown', 'unavailable']
+             or states('sensor.pixel_10a_wifi_connection') in home_ssids }}
+        state: >-
+          {% set home_ssids = [states('sensor.tapo_camera_2f13_network_ssid'),
+                               states('sensor.tapo_camera_3ca0_network_ssid')]
+                              | reject('in', ['unknown', 'unavailable', 'none', '']) | list %}
+          {{ is_state('person.carolmontaes', 'home')
+             or states('sensor.pixel_10a_wifi_connection') in home_ssids }}
+        attributes:
+          gps_home: "{{ is_state('person.carolmontaes', 'home') }}"
+          wifi_home: >-
+            {% set home_ssids = [states('sensor.tapo_camera_2f13_network_ssid'),
+                                 states('sensor.tapo_camera_3ca0_network_ssid')]
+                                | reject('in', ['unknown', 'unavailable', 'none', '']) | list %}
+            {{ states('sensor.pixel_10a_wifi_connection') in home_ssids }}
+
       # On when either occupancy sensor detects presence
       - name: "Home occupancy"
         unique_id: home_occupancy_combined

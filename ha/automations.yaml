@@ -229,11 +229,11 @@
   - condition: or
     conditions:
     - condition: state
-      entity_id: person.destaben
-      state: home
+      entity_id: binary_sensor.presence_destaben
+      state: 'on'
     - condition: state
-      entity_id: person.carolmontaes
-      state: home
+      entity_id: binary_sensor.presence_carolmontaes
+      state: 'on'
   - condition: not
     conditions:
     - condition: state
@@ -302,14 +302,14 @@
   alias: home.empty
   triggers:
   - entity_id:
-    - person.destaben
-    - person.carolmontaes
+    - binary_sensor.presence_destaben
+    - binary_sensor.presence_carolmontaes
     trigger: state
   conditions:
   - condition: template
     value_template: >-
-      {{ states('person.destaben') not in ['home', 'unknown', 'unavailable']
-         and states('person.carolmontaes') not in ['home', 'unknown', 'unavailable'] }}
+      {{ states('binary_sensor.presence_destaben') == 'off'
+         and states('binary_sensor.presence_carolmontaes') == 'off' }}
   actions:
   - target:
       entity_id: switch.light
@@ -333,9 +333,9 @@
   description: Disarm the security automation as soon as Carol or David returns home.
   triggers:
   - entity_id:
-    - person.destaben
-    - person.carolmontaes
-    to: home
+    - binary_sensor.presence_destaben
+    - binary_sensor.presence_carolmontaes
+    to: 'on'
     trigger: state
   conditions: []
   actions:
@@ -750,11 +750,11 @@
       {{ states('sensor.david_iphone_battery_state') | lower == 'charging'
          and states('sensor.pixel_10a_battery_state') | lower == 'charging' }}
   - condition: state
-    entity_id: person.destaben
-    state: home
+    entity_id: binary_sensor.presence_destaben
+    state: 'on'
   - condition: state
-    entity_id: person.carolmontaes
-    state: home
+    entity_id: binary_sensor.presence_carolmontaes
+    state: 'on'
   - condition: state
     entity_id: automation.alarm
     state: 'off'
@@ -937,11 +937,11 @@
     - condition: or
       conditions:
         - condition: state
-          entity_id: person.destaben
-          state: home
+          entity_id: binary_sensor.presence_destaben
+          state: 'on'
         - condition: state
-          entity_id: person.carolmontaes
-          state: home
+          entity_id: binary_sensor.presence_carolmontaes
+          state: 'on'
     - condition: template
       value_template: >-
         {{ trigger.from_state.state | lower in ['charging', 'full']
