@@ -2,7 +2,8 @@
 
 `binary_sensor.presence_destaben` and `binary_sensor.presence_carolmontaes` (defined under `template:` in
 [ha/configuration.yaml](../ha/configuration.yaml)) are `on` when the person's GPS state is `home` **or** the
-phone reports the home Wi-Fi. GPS "away" while the phone is on the home Wi-Fi is treated as a GPS error.
+phone reports the home Wi-Fi **and** GPS places it within 0.5 km of `zone.home`. GPS "away" near home with home Wi-Fi
+is treated as a GPS error; farther away the Wi-Fi reading is ignored because it may be a stale SSID.
 
 - Home SSID: read from the two Tapo cameras' `network_ssid` sensors, so no SSID is stored in this repo.
 - Phone Wi-Fi sources (Companion App sensors, must be enabled in the app; **unverified on the live system**):
@@ -10,8 +11,9 @@ phone reports the home Wi-Fi. GPS "away" while the phone is on the home Wi-Fi is
   Until they exist the sensors fall back to GPS only.
 - The sensors become `unavailable` (never `off`) when GPS is `unknown`/`unavailable` and there is no Wi-Fi evidence,
   so `home.empty` does not arm the alarm on an unreliable reading.
-- Attributes `gps_home` and `wifi_home` show which source says home; they differ when GPS is wrong.
+- Attributes `gps_home`, `wifi_home` and `distance_km` show each source and the GPS distance to home; `gps_home` false with
+  `wifi_home` true means the Wi-Fi corrected the GPS (or was ignored, if `distance_km` >= 0.5).
 - Used by `entry.motion`, `home.empty`, `presence.alarm_disarm`, `night.arm_alarm_when_phones_charging` and
   `alarm.disarm_when_phone_unplugged_morning`. The dashboard still shows the raw `person.*` entities.
-- Known limit: if the phone keeps a stale home SSID after leaving (app not updating), the person stays `home`.
-  Check `wifi_home` against reality after enabling the sensors.
+- Known limit: a stale home SSID is only caught once GPS puts the phone 0.5 km or more away. Review `wifi_home`
+  against reality after enabling the sensors.

@@ -267,59 +267,66 @@ mqtt:
 
 template:
   - binary_sensor:
-      # Presence corrected with Wi-Fi: GPS can report "away" while the phone is
-      # on the home Wi-Fi. That combination is a GPS error, so the phone counts as home.
+      # Presence corrected with Wi-Fi: GPS can report "away" while the phone is on the home
+      # Wi-Fi. If GPS puts the phone within 0.5 km of home, that is a GPS error and it counts
+      # as home. Farther away the Wi-Fi reading is ignored (it may be a stale SSID).
       # The home SSID is read from the cameras' own SSID sensors (no SSID in this repo).
       # Needs the Companion App SSID sensors enabled (iOS: SSID, Android: WiFi connection).
       - name: "Presence destaben"
         unique_id: presence_destaben
         device_class: presence
-        # Unavailable (not "off") when GPS is unknown and there is no Wi-Fi evidence,
+        # Unavailable (not "off") when GPS is unknown and there is no usable Wi-Fi evidence,
         # so home.empty never treats an unreliable reading as "away".
         availability: >-
-          {% set home_ssids = [states('sensor.tapo_camera_2f13_network_ssid'),
-                               states('sensor.tapo_camera_3ca0_network_ssid')]
-                              | reject('in', ['unknown', 'unavailable', 'none', '']) | list %}
+          {% set ssids = [states('sensor.tapo_camera_2f13_network_ssid'),
+                          states('sensor.tapo_camera_3ca0_network_ssid')]
+                         | reject('in', ['unknown', 'unavailable', 'none', '']) | list %}
+          {% set d = distance('person.destaben', 'zone.home') %}
           {{ states('person.destaben') not in ['unknown', 'unavailable']
-             or states('sensor.david_iphone_ssid') in home_ssids }}
+             or (states('sensor.david_iphone_ssid') in ssids and (d is none or d < 0.5)) }}
         state: >-
-          {% set home_ssids = [states('sensor.tapo_camera_2f13_network_ssid'),
-                               states('sensor.tapo_camera_3ca0_network_ssid')]
-                              | reject('in', ['unknown', 'unavailable', 'none', '']) | list %}
+          {% set ssids = [states('sensor.tapo_camera_2f13_network_ssid'),
+                          states('sensor.tapo_camera_3ca0_network_ssid')]
+                         | reject('in', ['unknown', 'unavailable', 'none', '']) | list %}
+          {% set d = distance('person.destaben', 'zone.home') %}
           {{ is_state('person.destaben', 'home')
-             or states('sensor.david_iphone_ssid') in home_ssids }}
+             or (states('sensor.david_iphone_ssid') in ssids and (d is none or d < 0.5)) }}
         attributes:
           gps_home: "{{ is_state('person.destaben', 'home') }}"
           wifi_home: >-
-            {% set home_ssids = [states('sensor.tapo_camera_2f13_network_ssid'),
-                                 states('sensor.tapo_camera_3ca0_network_ssid')]
-                                | reject('in', ['unknown', 'unavailable', 'none', '']) | list %}
-            {{ states('sensor.david_iphone_ssid') in home_ssids }}
+            {% set ssids = [states('sensor.tapo_camera_2f13_network_ssid'),
+                            states('sensor.tapo_camera_3ca0_network_ssid')]
+                           | reject('in', ['unknown', 'unavailable', 'none', '']) | list %}
+            {{ states('sensor.david_iphone_ssid') in ssids }}
+          distance_km: "{{ distance('person.destaben', 'zone.home') }}"
 
       - name: "Presence carolmontaes"
         unique_id: presence_carolmontaes
         device_class: presence
-        # Unavailable (not "off") when GPS is unknown and there is no Wi-Fi evidence,
+        # Unavailable (not "off") when GPS is unknown and there is no usable Wi-Fi evidence,
         # so home.empty never treats an unreliable reading as "away".
         availability: >-
-          {% set home_ssids = [states('sensor.tapo_camera_2f13_network_ssid'),
-                               states('sensor.tapo_camera_3ca0_network_ssid')]
-                              | reject('in', ['unknown', 'unavailable', 'none', '']) | list %}
+          {% set ssids = [states('sensor.tapo_camera_2f13_network_ssid'),
+                          states('sensor.tapo_camera_3ca0_network_ssid')]
+                         | reject('in', ['unknown', 'unavailable', 'none', '']) | list %}
+          {% set d = distance('person.carolmontaes', 'zone.home') %}
           {{ states('person.carolmontaes') not in ['unknown', 'unavailable']
-             or states('sensor.pixel_10a_wifi_connection') in home_ssids }}
+             or (states('sensor.pixel_10a_wifi_connection') in ssids and (d is none or d < 0.5)) }}
         state: >-
-          {% set home_ssids = [states('sensor.tapo_camera_2f13_network_ssid'),
-                               states('sensor.tapo_camera_3ca0_network_ssid')]
-                              | reject('in', ['unknown', 'unavailable', 'none', '']) | list %}
+          {% set ssids = [states('sensor.tapo_camera_2f13_network_ssid'),
+                          states('sensor.tapo_camera_3ca0_network_ssid')]
+                         | reject('in', ['unknown', 'unavailable', 'none', '']) | list %}
+          {% set d = distance('person.carolmontaes', 'zone.home') %}
           {{ is_state('person.carolmontaes', 'home')
-             or states('sensor.pixel_10a_wifi_connection') in home_ssids }}
+             or (states('sensor.pixel_10a_wifi_connection') in ssids and (d is none or d < 0.5)) }}
         attributes:
           gps_home: "{{ is_state('person.carolmontaes', 'home') }}"
           wifi_home: >-
-            {% set home_ssids = [states('sensor.tapo_camera_2f13_network_ssid'),
-                                 states('sensor.tapo_camera_3ca0_network_ssid')]
-                                | reject('in', ['unknown', 'unavailable', 'none', '']) | list %}
-            {{ states('sensor.pixel_10a_wifi_connection') in home_ssids }}
+            {% set ssids = [states('sensor.tapo_camera_2f13_network_ssid'),
+                            states('sensor.tapo_camera_3ca0_network_ssid')]
+                           | reject('in', ['unknown', 'unavailable', 'none', '']) | list %}
+            {{ states('sensor.pixel_10a_wifi_connection') in ssids }}
+          distance_km: "{{ distance('person.carolmontaes', 'zone.home') }}"
 
       # On when either occupancy sensor detects presence
       - name: "Home occupancy"
