@@ -1090,3 +1090,31 @@
         title: "Vacuum: error"
         message: "Vacuum error: {{ trigger.to_state.state }}."
   mode: single
+- id: presence_restore_on_arrival
+  alias: presence.restore_on_arrival
+  description: >-
+    Counterpart of home.empty. When the first person gets back, restores what the
+    daily schedule says should be on now: the kitchen water heater between
+    turn_on.heater (07:30) and turn_off.heater (23:00). Keep the times in sync.
+  triggers:
+    - trigger: state
+      entity_id:
+        - binary_sensor.presence_destaben
+        - binary_sensor.presence_carolmontaes
+      from: "off"
+      to: "on"
+  conditions:
+    # Only the first arrival: never override a manual switch-off while someone is home.
+    - condition: template
+      value_template: >-
+        {{ expand('binary_sensor.presence_destaben', 'binary_sensor.presence_carolmontaes')
+           | rejectattr('entity_id', 'eq', trigger.entity_id)
+           | selectattr('state', 'eq', 'on') | list | count == 0 }}
+    - condition: time
+      after: "07:30:00"
+      before: "23:00:00"
+  actions:
+    - action: switch.turn_on
+      target:
+        entity_id: switch.smart_plug_1909121534757325186448e1e903790b_outlet
+  mode: single
