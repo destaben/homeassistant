@@ -6,9 +6,9 @@ phone reports the home Wi-Fi **and** GPS places it within 0.5 km of `zone.home`.
 is treated as a GPS error; farther away the Wi-Fi reading is ignored because it may be a stale SSID.
 
 - Home SSID: read from the two Tapo cameras' `network_ssid` sensors, so no SSID is stored in this repo.
-- Phone Wi-Fi sources (Companion App sensors, must be enabled in the app; **unverified on the live system**):
-  `sensor.david_iphone_ssid` (iOS "SSID") and `sensor.pixel_10a_wifi_connection` (Android "WiFi connection").
-  Until they exist the sensors fall back to GPS only.
+- Phone Wi-Fi sources (Companion App sensors, must be enabled in the app; verified on the live system 2026-12-07):
+  `sensor.david_iphone_ssid` (iOS "SSID") and `sensor.pixel_10a_wi_fi_connection` (Android "WiFi connection").
+  If one is missing the sensor falls back to GPS only.
 - The sensors become `unavailable` (never `off`) when GPS is `unknown`/`unavailable` and there is no Wi-Fi evidence,
   so `home.empty` does not arm the alarm on an unreliable reading.
 - Attributes `gps_home`, `wifi_home` and `distance_km` show each source and the GPS distance to home; `gps_home` false with
