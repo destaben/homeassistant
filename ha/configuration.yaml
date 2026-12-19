@@ -266,6 +266,39 @@ mqtt:
       retain: true
 
 template:
+  # Daily forecast summary for Assist and the morning brief (homelab-infra#51, F3).
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/30"
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    actions:
+      - action: weather.get_forecasts
+        target:
+          entity_id: weather.casa
+        data:
+          type: daily
+        response_variable: prevision
+    sensor:
+      - name: Previsión del tiempo
+        unique_id: weather_casa_forecast_summary
+        icon: mdi:weather-partly-cloudy
+        state: >-
+          {% set es = {'clear-night': 'despejado', 'cloudy': 'nublado', 'fog': 'niebla', 'hail': 'granizo',
+            'lightning': 'tormenta', 'lightning-rainy': 'tormenta con lluvia', 'partlycloudy': 'parcialmente nublado',
+            'pouring': 'lluvia fuerte', 'rainy': 'lluvia', 'snowy': 'nieve', 'snowy-rainy': 'aguanieve',
+            'sunny': 'soleado', 'windy': 'viento', 'windy-variant': 'viento', 'exceptional': 'tiempo extremo'} %}
+          {% set f = prevision['weather.casa'].forecast | default([]) %}
+          {% set ns = namespace(out=[]) %}
+          {% for d in f[:2] %}
+            {% set label = 'Hoy' if loop.first else 'Mañana' %}
+            {% set ns.out = ns.out + [label ~ ': ' ~ es.get(d.condition, d.condition) ~ ', '
+              ~ (d.templow | default('?')) ~ '-' ~ (d.temperature | default('?')) ~ ' °C'
+              ~ (', ' ~ d.precipitation ~ ' mm' if d.precipitation is defined and d.precipitation | float(0) > 0 else '')] %}
+          {% endfor %}
+          {{ (ns.out | join('. ') ~ '.') if ns.out else 'unknown' }}
   - binary_sensor:
       # Presence corrected with Wi-Fi: GPS can report "away" while the phone is on the home
       # Wi-Fi. If GPS puts the phone within 0.5 km of home, that is a GPS error and it counts

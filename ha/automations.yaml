@@ -1101,3 +1101,172 @@
       target:
         entity_id: switch.smart_plug_1909121534757325186448e1e903790b_outlet
   mode: single
+
+- id: alarm_person_described
+  alias: alarm.person_described
+  description: >-
+    With the alarm on, Gemini describes the salon camera scene in one sentence (never who it is) and sends it
+    to both phones. Runs next to alarm.person_detected, which keeps sending the snapshot. Cooldown 5 minutes.
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.tapo_camera_2f13_person_detection_2
+      to: "on"
+  conditions:
+    - condition: state
+      entity_id: automation.alarm
+      state: "on"
+    - condition: template
+      value_template: >-
+        {{ this.attributes.last_triggered is none
+           or (now() - this.attributes.last_triggered).total_seconds() > 300 }}
+  actions:
+    - action: ai_task.generate_data
+      continue_on_error: true
+      data:
+        task_name: alarm_scene_description
+        entity_id: ai_task.despacho_google_ai_task
+        instructions: >-
+          Eres la alarma de una casa. Describe en una sola frase en español qué pasa en la imagen: cuántas
+          personas se ven, qué hacen, si llevan algo y si hay alguna puerta o ventana abierta. No identifiques
+          a nadie ni digas nombres, edad, género ni rasgos físicos. Si no se ve a nadie, dilo.
+        attachments:
+          - media_content_id: media-source://camera/camera.tapo_camera_2f13_hd_stream
+            media_content_type: image/jpeg
+      response_variable: escena
+    - variables:
+        texto: >-
+          {{ escena.data if escena is defined and escena.data is defined
+             else 'No se ha podido analizar la imagen.' }}
+    - action: notify.mobile_app_david_iphone
+      data:
+        title: "Alarma: qué se ve"
+        message: "{{ texto }}"
+    - action: notify.mobile_app_pixel_10a
+      data:
+        title: "Alarma: qué se ve"
+        message: "{{ texto }}"
+  mode: single
+
+- id: ender_ai_failure_watch
+  alias: ender.ai_failure_watch
+  description: >-
+    While printing, Gemini checks the printer webcam every 10 minutes and notifies if the print looks failed
+    (spaghetti, detached part, blob). Notification only: it never pauses or powers anything off. After an
+    alert it waits 30 minutes before checking again.
+  triggers:
+    - trigger: time_pattern
+      minutes: "/10"
+  conditions:
+    - condition: state
+      entity_id: sensor.ender_3_v3_se_current_print_state
+      state: printing
+    - condition: numeric_state
+      entity_id: sensor.ender_3_v3_se_progress
+      above: 3
+  actions:
+    - action: ai_task.generate_data
+      continue_on_error: true
+      data:
+        task_name: print_failure_check
+        entity_id: ai_task.despacho_google_ai_task
+        instructions: >-
+          Es la cámara de una impresora 3D imprimiendo. ¿La impresión ha fallado? Cuenta como fallo: hilos
+          enredados tipo espagueti, pieza despegada o movida de la cama, bola de plástico en la boquilla o
+          extrusión en el aire. Si la imagen está oscura o no se ve bien, no es fallo.
+        structure:
+          fallo:
+            description: true solo si se ve claramente un fallo de impresión
+            required: true
+            selector:
+              boolean:
+          motivo:
+            description: Frase corta en español explicando lo que se ve
+            required: true
+            selector:
+              text:
+        attachments:
+          - media_content_id: media-source://camera/camera.ender_3_v3_se_webcam
+            media_content_type: image/jpeg
+      response_variable: revision
+    - condition: template
+      value_template: "{{ revision is defined and revision.data is defined and revision.data.fallo | default(false) }}"
+    - variables:
+        snapshot_path: "/config/www/snapshots/impresion_fallo_{{ now().strftime('%Y%m%d_%H%M%S') }}.jpg"
+    - action: camera.snapshot
+      continue_on_error: true
+      target:
+        entity_id: camera.ender_3_v3_se_webcam
+      data:
+        filename: "{{ snapshot_path }}"
+    - action: notify.mobile_app_david_iphone
+      data:
+        title: "Impresora 3D: posible fallo"
+        message: "{{ revision.data.motivo }} ({{ states('sensor.ender_3_v3_se_progress') }} %)"
+        data:
+          attachment:
+            url: "{{ snapshot_path | replace('/config/www', '/local') }}"
+    - delay: "00:30:00"
+  mode: single
+  max_exceeded: silent
+
+- id: morning_ai_brief
+  alias: morning.ai_brief
+  description: >-
+    First motion in the salon between 07:00 and 11:00 with the alarm off: Gemini writes a short spoken brief
+    (forecast, energy, low batteries, Charmander, cat chores, open windows) and it is said on the salon speaker.
+    Once a day.
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.motion_2_occupancy
+      to: "on"
+  conditions:
+    - condition: time
+      after: "07:00:00"
+      before: "11:00:00"
+    - condition: state
+      entity_id: automation.alarm
+      state: "off"
+    - condition: template
+      value_template: >-
+        {{ this.attributes.last_triggered is none
+           or as_local(this.attributes.last_triggered).date() != now().date() }}
+  actions:
+    - variables:
+        bajas: >-
+          {% set ns = namespace(l=[]) %}
+          {% for s in states.sensor if s.attributes.get('device_class') == 'battery'
+             and s.state | is_number and s.state | float < 25 %}
+            {% set ns.l = ns.l + [s.name ~ ' al ' ~ s.state | int ~ ' %'] %}
+          {% endfor %}
+          {{ ns.l | join(', ') if ns.l else 'ninguna' }}
+        abiertas: >-
+          {{ expand('binary_sensor.door_1_contact', 'binary_sensor.window_1_contact',
+                    'binary_sensor.window_2_contact', 'binary_sensor.window_3_contact')
+             | selectattr('state', 'eq', 'on') | map(attribute='name') | join(', ') or 'ninguna' }}
+    - action: ai_task.generate_data
+      continue_on_error: true
+      data:
+        task_name: morning_brief
+        entity_id: ai_task.despacho_google_ai_task
+        instructions: >-
+          Escribe un resumen de buenos días para decirlo en voz alta en español de España: como mucho cuatro
+          frases cortas, tono cercano, sin listas, sin emojis y sin inventar datos. Menciona solo lo útil.
+          Fecha: {{ ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'][now().weekday()] }}
+          {{ now().day }} de {{ ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
+          'septiembre', 'octubre', 'noviembre', 'diciembre'][now().month - 1] }}.
+          Previsión: {{ states('sensor.prevision_del_tiempo') }}.
+          Temperatura en el salón: {{ states('sensor.zhimi_mc2_8977_indoor_temperature') }} °C.
+          Consumo eléctrico del mes: {{ states('sensor.hy0f_month_consumption') }} kWh.
+          Pilas bajas: {{ bajas }}.
+          Charmander visto por última vez: {{ states('sensor.charmander_visto') }}.
+          Cambiar el agua de Charmander: {{ 'pendiente' if is_state('input_boolean.cat_water_pending', 'on') else 'hecho' }}.
+          Limpiar la arena de Charmander: {{ 'pendiente' if is_state('input_boolean.cat_litter_pending', 'on') else 'hecho' }}.
+          Puertas o ventanas abiertas: {{ abiertas }}.
+      response_variable: resumen
+    - condition: template
+      value_template: "{{ resumen is defined and resumen.data is defined and resumen.data | string | trim | length > 0 }}"
+    - action: script.anunciar
+      data:
+        donde: salon
+        mensaje: "{{ resumen.data }}"
+  mode: single

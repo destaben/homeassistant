@@ -33,6 +33,13 @@ defines these configuration-owned capabilities:
   speakers (`donde`: `salon`, `dormitorio`, `despacho` or `todos`, default
   `todos`; an unknown room logs a warning and speaks nothing). It is exposed
   to Assist, and every spoken alert goes through it.
+- A trigger-based template sensor, `Previsión del tiempo`, summarizes today's
+  and tomorrow's daily forecast from `weather.casa` every 30 minutes.
+- Three AI automations use the Gemini AI Task entity: `alarm.person_described`
+  (scene description to both phones while the alarm is on, never identity),
+  `ender.ai_failure_watch` (printer webcam check every 10 minutes while
+  printing, notification only) and `morning.ai_brief` (spoken brief on the
+  salon speaker after the first morning motion).
 
 [`ha/scenes.yaml`](../ha/scenes.yaml) is currently empty. Do not propose scene
 changes as though a configured scene catalog exists.
