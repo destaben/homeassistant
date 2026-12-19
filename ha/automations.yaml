@@ -1236,7 +1236,7 @@
           {% set ns = namespace(l=[]) %}
           {% for s in states.sensor if s.attributes.get('device_class') == 'battery'
              and s.state | is_number and s.state | float < 25 %}
-            {% set ns.l = ns.l + [s.name ~ ' al ' ~ s.state | int ~ ' %'] %}
+            {% set ns.l = ns.l + [s.name ~ ' al ' ~ (s.state | float | round(0) | int) ~ ' %'] %}
           {% endfor %}
           {{ ns.l | join(', ') if ns.l else 'ninguna' }}
         abiertas: >-

@@ -39,7 +39,8 @@ defines these configuration-owned capabilities:
   (scene description to both phones while the alarm is on, never identity),
   `ender.ai_failure_watch` (printer webcam check every 10 minutes while
   printing, notification only) and `morning.ai_brief` (spoken brief on the
-  salon speaker after the first morning motion).
+  salon speaker after the first salon motion between 07:00 and 11:00 with the
+  alarm off, once a day).
 
 [`ha/scenes.yaml`](../ha/scenes.yaml) is currently empty. Do not propose scene
 changes as though a configured scene catalog exists.
