@@ -940,14 +940,7 @@
     - action: automation.turn_off
       target:
         entity_id: automation.alarm
-    - action: script.anunciar
-      data:
-        donde: dormitorio
-        mensaje: "Alarma desactivada"
-    - action: script.anunciar
-      data:
-        donde: despacho
-        mensaje: "Alarma desactivada"
+    # alarm.disabled_announcement already speaks "Alarma desactivada" when automation.alarm turns off.
     - action: notify.mobile_app_david_iphone
       data:
         title: "Alarma desactivada"

@@ -84,7 +84,7 @@ anunciar:
           dormitorio: [media_player.dormitorio]
           despacho: [media_player.despacho]
           todos: [media_player.salon, media_player.dormitorio, media_player.despacho]
-        clave: "{{ donde | default('todos') | string | trim | lower | replace('ó', 'o') }}"
+        clave: "{{ donde | default('todos', true) | string | trim | lower | replace('ó', 'o') }}"
         altavoces: "{{ destinos.get(clave, []) }}"
     - if:
         - condition: template
@@ -97,11 +97,11 @@ anunciar:
             message: "anunciar: unknown donde '{{ donde }}', nothing spoken"
         - stop: "Unknown donde"
     - condition: template
-      value_template: "{{ (mensaje | default('') | string | trim | length) > 0 }}"
+      value_template: "{{ ((mensaje or '') | string | trim | length) > 0 }}"
     - action: tts.speak
       target:
         entity_id: tts.despacho_google_ai_tts
       data:
         media_player_entity_id: "{{ altavoces }}"
-        message: "{{ mensaje }}"
+        message: "{{ (mensaje or '') | string | trim }}"
         language: es-ES
