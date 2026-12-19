@@ -9,7 +9,7 @@ The Git repository restores the tracked Compose, Home Assistant, Mosquitto, and 
 - Home Assistant runtime state needed by the deployment, including integration and entity registries, custom integrations, frontend resources, and media required by automations.
 - Zigbee2MQTT data, including its configuration, coordinator backup, network key, and state.
 - Home Assistant secrets and Mosquitto password material.
-- The version, source, and setup record for locally installed HACS integrations, including Browser Mod.
+- The custom integrations and dashboard plugins listed with their pinned versions in [custom-integrations.md](custom-integrations.md), including Browser Mod.
 
 Never store these backup contents or credential values in Git. Keep encrypted off-host copies and record their location, owner, retention period, and last successful restore test outside this repository.
 
@@ -39,7 +39,7 @@ Do not run a restore host against the production Zigbee coordinator or network u
 
 6. From `/opt/homeassistant`, start the restored stack with `docker compose pull`, `docker compose up -d`, and `docker compose ps`. Do not start or restart the production deployment merely to test this document.
 7. In Home Assistant, run **Developer Tools → YAML → Check configuration** before any production reload or restart.
-8. Restore and configure Browser Mod if camera popups are required: install the approved version, add the integration, restart through the approved process, and register each browser. The dashboard uses Browser Mod at runtime but it is intentionally not tracked.
+8. Install the custom integrations and plugins at the versions in [custom-integrations.md](custom-integrations.md). Restore and configure Browser Mod if camera popups are required: install the approved version, add the integration, restart through the approved process, and register each browser. The dashboard uses Browser Mod at runtime but it is intentionally not tracked.
 
 ## Post-Restore Verification
 
