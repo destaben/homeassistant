@@ -86,7 +86,7 @@ anunciar:
           todos: [media_player.salon, media_player.dormitorio, media_player.despacho]
         altavoces: "{{ destinos.get(donde | default(\"todos\") | lower, destinos.todos) }}"
     - condition: template
-      value_template: "{{ mensaje is string and mensaje | length > 0 }}"
+      value_template: "{{ (mensaje | default('') | string | trim | length) > 0 }}"
     - action: tts.speak
       target:
         entity_id: tts.despacho_google_ai_tts
