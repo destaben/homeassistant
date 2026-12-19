@@ -29,6 +29,10 @@ defines these configuration-owned capabilities:
 - Seven MQTT switches implement the numbered lighting endpoints.
 - Recorder, history, logbook, API, and Assist pipeline support are enabled.
 - A snapshot-retention shell command removes old alarm snapshots.
+- `script.anunciar` speaks a message with the Gemini TTS engine on the Cast
+  speakers (`donde`: `salon`, `dormitorio`, `despacho` or `todos`, default
+  `todos`; an unknown room logs a warning and speaks nothing). It is exposed
+  to Assist, and every spoken alert goes through it.
 
 [`ha/scenes.yaml`](../ha/scenes.yaml) is currently empty. Do not propose scene
 changes as though a configured scene catalog exists.
@@ -63,7 +67,7 @@ Source: [`ha/automations.yaml`](../ha/automations.yaml).
   and the nighttime arming precondition.
 - The alarm automation can capture a camera snapshot, issue local media alerts,
   send mobile notifications, and apply a cooldown. It also has explicit enable
-  and disable announcements.
+  and disable announcements, spoken through `script.anunciar`.
 - Night arming requires both configured phone-battery signals, both configured
   people at home, the alarm disabled, and all tracked contacts closed. If a
   contact is open or unavailable, it announces the reason rather than arming.

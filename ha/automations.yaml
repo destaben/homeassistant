@@ -441,18 +441,14 @@
     entity_id: input_boolean.alarm_silent_arm
     state: 'off'
   actions:
-  - action: tts.speak
-    target:
-      entity_id: tts.despacho_google_translate
+  - action: script.anunciar
     data:
-      media_player_entity_id: media_player.dormitorio
-      message: Alarma activada
-  - action: tts.speak
-    target:
-      entity_id: tts.despacho_google_translate
+      donde: dormitorio
+      mensaje: Alarma activada
+  - action: script.anunciar
     data:
-      media_player_entity_id: media_player.despacho
-      message: Alarma activada
+      donde: despacho
+      mensaje: Alarma activada
   mode: single
 - id: 0bdc86c41a0849a3b72cfe5b1d7a8302
   alias: alarm.disabled_announcement
@@ -466,18 +462,14 @@
     entity_id: input_boolean.alarm_silent_arm
     state: 'off'
   actions:
-  - action: tts.speak
-    target:
-      entity_id: tts.despacho_google_translate
+  - action: script.anunciar
     data:
-      media_player_entity_id: media_player.dormitorio
-      message: Alarma desactivada
-  - action: tts.speak
-    target:
-      entity_id: tts.despacho_google_translate
+      donde: dormitorio
+      mensaje: Alarma desactivada
+  - action: script.anunciar
     data:
-      media_player_entity_id: media_player.despacho
-      message: Alarma desactivada
+      donde: despacho
+      mensaje: Alarma desactivada
   mode: single
 - alias: tag.ordenador.switch
   mode: single
@@ -768,12 +760,10 @@
              or states('binary_sensor.window_2_contact') != 'off'
              or states('binary_sensor.window_3_contact') != 'off' }}
       sequence:
-      - action: tts.speak
-        target:
-          entity_id: tts.despacho_google_translate
+      - action: script.anunciar
         data:
-          media_player_entity_id: media_player.dormitorio
-          message: >-
+          donde: dormitorio
+          mensaje: >-
             {% set sensors = [
               ('binary_sensor.door_1_contact', 'la puerta de entrada abierta', 'el estado de la puerta de entrada no disponible'),
               ('binary_sensor.window_1_contact', 'la ventana del Salon abierta', 'el estado de la ventana del Salon no disponible'),
@@ -950,18 +940,11 @@
     - action: automation.turn_off
       target:
         entity_id: automation.alarm
-    - action: tts.speak
-      target:
-        entity_id: tts.despacho_google_translate
-      data:
-        media_player_entity_id:
-          - media_player.dormitorio
-          - media_player.despacho
-        message: "Alarm disarmed"
+    # alarm.disabled_announcement already speaks "Alarma desactivada" when automation.alarm turns off.
     - action: notify.mobile_app_david_iphone
       data:
-        title: "Alarm disarmed"
-        message: "A phone was unplugged in the morning and the alarm was disarmed."
+        title: "Alarma desactivada"
+        message: "Se ha desenchufado un móvil por la mañana y se ha desactivado la alarma."
   mode: single
 
 - id: smoke_alert_while_printing
