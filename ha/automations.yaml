@@ -950,8 +950,8 @@
         mensaje: "Alarma desactivada"
     - action: notify.mobile_app_david_iphone
       data:
-        title: "Alarm disarmed"
-        message: "A phone was unplugged in the morning and the alarm was disarmed."
+        title: "Alarma desactivada"
+        message: "Se ha desenchufado un móvil por la mañana y se ha desactivado la alarma."
   mode: single
 
 - id: smoke_alert_while_printing
