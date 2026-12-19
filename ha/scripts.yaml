@@ -84,7 +84,18 @@ anunciar:
           dormitorio: [media_player.dormitorio]
           despacho: [media_player.despacho]
           todos: [media_player.salon, media_player.dormitorio, media_player.despacho]
-        altavoces: "{{ destinos.get(donde | default(\"todos\") | lower, destinos.todos) }}"
+        clave: "{{ donde | default('todos') | string | trim | lower | replace('ó', 'o') }}"
+        altavoces: "{{ destinos.get(clave, []) }}"
+    - if:
+        - condition: template
+          value_template: "{{ altavoces | length == 0 }}"
+      then:
+        - action: system_log.write
+          data:
+            level: warning
+            logger: script.anunciar
+            message: "anunciar: unknown donde '{{ donde }}', nothing spoken"
+        - stop: "Unknown donde"
     - condition: template
       value_template: "{{ (mensaje | default('') | string | trim | length) > 0 }}"
     - action: tts.speak
