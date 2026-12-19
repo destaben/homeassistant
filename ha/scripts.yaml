@@ -50,3 +50,47 @@ vacuum_clean_all_or_return:
     - action: vacuum.start
       target:
         entity_id: vacuum.xiaomi_robot_vacuum_x20
+anunciar:
+  alias: Anunciar por los altavoces
+  description: >-
+    Dice un mensaje en voz alta por los altavoces de casa. Úsalo cuando pidan avisar, anunciar o decir algo
+    en una habitación o en toda la casa.
+  icon: mdi:bullhorn
+  mode: queued
+  max: 5
+  fields:
+    mensaje:
+      name: Mensaje
+      description: Texto a decir, en español, corto.
+      required: true
+      selector:
+        text:
+    donde:
+      name: Dónde
+      description: "Habitación: salon, dormitorio, despacho o todos."
+      required: false
+      default: todos
+      selector:
+        select:
+          options:
+            - salon
+            - dormitorio
+            - despacho
+            - todos
+  sequence:
+    - variables:
+        destinos:
+          salon: [media_player.salon]
+          dormitorio: [media_player.dormitorio]
+          despacho: [media_player.despacho]
+          todos: [media_player.salon, media_player.dormitorio, media_player.despacho]
+        altavoces: "{{ destinos.get(donde | default(\"todos\") | lower, destinos.todos) }}"
+    - condition: template
+      value_template: "{{ mensaje is string and mensaje | length > 0 }}"
+    - action: tts.speak
+      target:
+        entity_id: tts.despacho_google_ai_tts
+      data:
+        media_player_entity_id: "{{ altavoces }}"
+        message: "{{ mensaje }}"
+        language: es-ES
