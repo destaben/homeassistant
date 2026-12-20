@@ -42,7 +42,7 @@ Browser Mod is installed locally as a custom integration in `ha/custom_component
 
 ## Validation
 
-The tracked [GitHub Actions workflow](.github/workflows/validate.yml) runs YAML linting, Docker Compose validation, and a Home Assistant configuration check. The Home Assistant check is blocking: syntax and configuration errors fail the job. Device-registry references may not resolve outside the live instance, so those automations log setup errors in CI without failing it; a passing check does not prove that device-linked automations work on the live system. Pull-request runs are path-filtered to HA YAML and `docker-compose.yaml`; pushes to `main` or `master` trigger the workflow.
+The tracked [GitHub Actions workflow](.github/workflows/validate.yml) runs YAML linting, Docker Compose validation, and a Home Assistant configuration check. The Home Assistant check is blocking: syntax and configuration errors fail the job. Device-registry references may not resolve outside the live instance, so those automations log setup errors in CI without failing it; a passing check does not prove that device-linked automations work on the live system. Pull-request runs are path-filtered; the trigger paths in the workflow are the source of truth; pushes to `main` or `master` trigger the workflow.
 
 Run the checks locally from the repository root:
 
@@ -55,6 +55,8 @@ yamllint -c .yamllint.yml \
   ha/scenes.yaml ha/ui-lovelace.yaml
 docker compose config --quiet
 ```
+
+Compose requires `ESPHOME_USERNAME` and `ESPHOME_PASSWORD` (from the untracked `.env`, or set to placeholders as CI does) for every command, so `docker compose config --quiet` fails without them. Always keep `--quiet`: plain `docker compose config` prints the ESPHome password, so do not share its output.
 
 For HA-specific validation, also use **Developer Tools → YAML → Check configuration** in the target Home Assistant instance before restarting or reloading a production system. That live check cannot be run from this documentation review.
 

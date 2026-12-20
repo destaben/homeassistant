@@ -27,7 +27,7 @@ Do not run a restore host against the production Zigbee coordinator or network u
 ## Restore Procedure
 
 1. Clone this repository at the intended revision to `/opt/homeassistant`. This single checkout is both the tracked configuration and the Compose working directory.
-2. Restore Home Assistant runtime data, Zigbee2MQTT data, ESPHome data (`esphome/`), the `.env` file, and Mosquitto password material into that checkout with their original ownership and permissions. Use [ha/secrets.yaml.example](../ha/secrets.yaml.example) only as a list of secret-key names; obtain values from the approved secret store.
+2. Restore Home Assistant runtime data, Zigbee2MQTT data, ESPHome data (`esphome/`), the `.env` file (mode 0600), and Mosquitto password material into that checkout with their original ownership and permissions. Use [ha/secrets.yaml.example](../ha/secrets.yaml.example) only as a list of secret-key names; obtain values from the approved secret store.
 3. Restore `matter-hub/data` and `matter-hub/.env` (mode 0600). If the data directory is lost, create a new non-admin, local-only HA user `matter-hub` with a long-lived token, recreate the bridge filtered on the `matter` entity label, and pair it again in Google Home.
 4. Confirm the Mosquitto password file exists in the restored directory mounted as `/etc/mosquitto/passwd`. Keep anonymous access disabled.
 5. Confirm the Home Assistant, Zigbee2MQTT, ESPHome, and Mosquitto mount paths in [docker-compose.yaml](../docker-compose.yaml) exist inside `/opt/homeassistant`. Adjust only verified replacement-hardware paths; do not add credentials to Compose.
