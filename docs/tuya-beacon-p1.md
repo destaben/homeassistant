@@ -48,7 +48,8 @@ ahead of it (a jump of about 15 million was ignored; about 110 ahead was accepte
   restart.
 - **If the bulb stops obeying** (for example after using Smart Life, whose own counter moves the bulb forward), raise
   `initial_sequence` in steps of 20 and restart until it responds. Write down the value that worked.
-- If the file is corrupt the integration refuses to send and logs an error instead of guessing. Stop Home Assistant,
+- If the file is corrupt the integration refuses to send instead of guessing: the service call fails with an error
+  (shown in the UI) and the reason is logged. Stop Home Assistant,
   delete the file, raise `initial_sequence` by about 50 (it is usually behind the bulb's counter, and the bulb ignores
   old numbers while the entity still shows success), then start it again.
 - Each send holds an exclusive lock on `tuya_beacon_p1.seq.json.lock` next to the file. Leave it alone; delete it only
@@ -76,14 +77,17 @@ paste that output anywhere.
 
 ## Deploy
 
-The integration is deployed from this repository (it has no update entity):
+The integration is deployed from this repository (it has no update entity). How depends on the host directory:
 
-1. Back up the live `configuration.yaml` and `secrets.yaml` on the host.
-2. Copy `ha/custom_components/tuya_beacon_p1/` to the host's `ha/custom_components/`.
-3. Add the two secrets to the live `secrets.yaml` without printing the key.
-4. Add the `light:` block to the live `configuration.yaml` (check first that it has no other top-level `light:`).
-5. Run `docker exec homeassistant python -m homeassistant --script check_config -c /config`, then restart the
-   container.
+- **A checkout of this repository** mounted as `/config`: updating the checkout deploys both the folder and the
+  `light:` block. Only add the two secrets.
+- **A hand-maintained copy** whose `configuration.yaml` differs from the repository: copy
+  `ha/custom_components/tuya_beacon_p1/` into its `custom_components/`, and insert the `light:` block (check first that
+  it has no other top-level `light:`, because a duplicate key breaks the file).
+
+In both cases back up the live `configuration.yaml` and `secrets.yaml` first, add the two secrets without printing the
+key, run `docker exec homeassistant python -m homeassistant --script check_config -c /config`, then restart the
+container.
 
 ## Verify
 

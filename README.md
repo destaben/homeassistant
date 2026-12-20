@@ -55,6 +55,7 @@ pip install yamllint
 yamllint -c .yamllint.yml \
   ha/configuration.yaml ha/automations.yaml ha/scripts.yaml \
   ha/scenes.yaml ha/ui-lovelace.yaml
+python -m unittest discover -s tests -t .
 docker compose config --quiet
 ```
 

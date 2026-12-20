@@ -21,6 +21,7 @@ from .codec import CMD_DP_SET, MAX_SEQUENCE, onoff_payload, parse_mac
 from .controller import ADVERTISE_SECONDS, BeaconController, Device
 from .mgmt import ControlSocket, adapter_index, add_advertising
 from .seqstore import SeqStore
+from .validation import check_adapter, check_local_key, check_mac
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -32,29 +33,21 @@ CONF_INITIAL_SEQUENCE = "initial_sequence"
 SEQ_FILE = "tuya_beacon_p1.seq.json"
 
 
-def _mac(value: Any) -> str:
-    text = cv.string(value)
-    try:
-        parse_mac(text)
-    except ValueError:
-        raise probatio.Invalid("invalid MAC address") from None
-    return text.upper()
+def _wrap(check):
+    """Turn a validation.check_* ValueError into a schema error (messages never echo values)."""
+
+    def validator(value: Any) -> str:
+        try:
+            return check(value)
+        except ValueError as err:
+            raise probatio.Invalid(str(err)) from None
+
+    return validator
 
 
-def _local_key(value: Any) -> str:
-    # Never echo the value: the key is a secret (the schema key is also wrapped in Secret).
-    if not isinstance(value, str) or len(value) != 16 or not value.isascii():
-        raise probatio.Invalid("local_key must be exactly 16 ASCII characters (quote it in secrets.yaml)")
-    return value
-
-
-def _adapter(value: Any) -> str:
-    text = cv.string(value)
-    try:
-        adapter_index(text)
-    except ValueError as err:
-        raise probatio.Invalid(str(err)) from err
-    return text
+_mac = _wrap(check_mac)
+_local_key = _wrap(check_local_key)
+_adapter = _wrap(check_adapter)
 
 
 DEVICE_SCHEMA = probatio.Schema(
@@ -132,6 +125,7 @@ class TuyaBeaconP1Light(LightEntity, RestoreEntity):
                 self._controller.send, self._device, CMD_DP_SET, onoff_payload(on)
             )
         except Exception as err:  # radio, kernel or sequence-store failure
+            _LOGGER.error("Could not send command to %s: %s", self._device.name, err)
             raise HomeAssistantError(f"Could not send command to {self._device.name}: {err}") from err
         self._attr_is_on = on
         self.async_write_ha_state()
