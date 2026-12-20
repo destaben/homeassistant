@@ -186,6 +186,17 @@ switch:
   #   host: !secret wol_macbook_air_host
   #   broadcast_address: !secret wol_broadcast_address
 
+light:
+  # Tuya Bluetooth beacon bulbs, controlled locally with one-way P1 adverts from hci0
+  # (custom_components/tuya_beacon_p1, runbook docs/tuya-beacon-p1.md). State is assumed.
+  - platform: tuya_beacon_p1
+    adapter: hci0
+    devices:
+      - name: "GU10 pasillo"
+        mac: !secret tuya_beacon_gu10_pasillo_mac
+        local_key: !secret tuya_beacon_gu10_pasillo_local_key
+        initial_sequence: 10140
+
 mqtt:
   switch:
     - name: "light_1_mqtt"

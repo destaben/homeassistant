@@ -40,9 +40,11 @@ For the vacuum, the **Estancias** control opens the native area selector and **C
 
 Browser Mod is installed locally as a custom integration in `ha/custom_components/browser_mod/`, which is intentionally ignored by Git. Every custom integration and dashboard plugin, with its source and pinned version, is listed in [docs/custom-integrations.md](docs/custom-integrations.md). After installing or updating it, restart Home Assistant, add **Browser Mod** in **Settings → Devices & Services**, restart once more, and register the browser in its Browser Mod panel before testing camera popups. This runtime setup is not established by the tracked YAML alone.
 
+The hallway Tuya Bluetooth bulb is driven by this repository's own `tuya_beacon_p1` integration (tracked in `ha/custom_components/tuya_beacon_p1/`); see [docs/tuya-beacon-p1.md](docs/tuya-beacon-p1.md).
+
 ## Validation
 
-The tracked [GitHub Actions workflow](.github/workflows/validate.yml) runs YAML linting, Docker Compose validation, and a Home Assistant configuration check. The Home Assistant check is blocking: syntax and configuration errors fail the job. Device-registry references may not resolve outside the live instance, so those automations log setup errors in CI without failing it; a passing check does not prove that device-linked automations work on the live system. Pull-request runs are path-filtered; the trigger paths in the workflow are the source of truth; pushes to `main` or `master` trigger the workflow.
+The tracked [GitHub Actions workflow](.github/workflows/validate.yml) runs YAML linting, Docker Compose validation, the `tuya_beacon_p1` unit tests (`python -m unittest discover -s tests -t .`), and a Home Assistant configuration check. The Home Assistant check is blocking: syntax and configuration errors fail the job. Device-registry references may not resolve outside the live instance, so those automations log setup errors in CI without failing it; a passing check does not prove that device-linked automations work on the live system. Pull-request runs are path-filtered; the trigger paths in the workflow are the source of truth; pushes to `main` or `master` trigger the workflow.
 
 Run the checks locally from the repository root:
 
@@ -53,6 +55,7 @@ pip install yamllint
 yamllint -c .yamllint.yml \
   ha/configuration.yaml ha/automations.yaml ha/scripts.yaml \
   ha/scenes.yaml ha/ui-lovelace.yaml
+python -m unittest discover -s tests -t .
 docker compose config --quiet
 ```
 

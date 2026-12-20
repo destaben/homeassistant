@@ -12,7 +12,7 @@ The Git repository restores the tracked Compose, Home Assistant, Mosquitto, and 
 - ESPHome data in `esphome/`: device configs, `secrets.yaml`, and the API encryption and OTA keys. Without them the devices cannot be updated over the air or re-adopted and must be re-flashed over USB.
 - The `.env` file holding `ESPHOME_USERNAME` and `ESPHOME_PASSWORD`, the ESPHome dashboard login.
 - Matter Hub data (`matter-hub/data`: bridge config and Matter fabric keys) and its `matter-hub/.env` (token of the non-admin HA user `matter-hub` and the web UI login). Without the data directory, the bridge must be paired again in Google Home.
-- The custom integrations and dashboard plugins listed with their pinned versions in [custom-integrations.md](custom-integrations.md), including Browser Mod.
+- The custom integrations and dashboard plugins listed with their pinned versions in [custom-integrations.md](custom-integrations.md), including Browser Mod. The exception is `tuya_beacon_p1`, which is tracked in this repository and comes back with the checkout; its runtime sequence file `.storage/tuya_beacon_p1.seq.json` is part of the Home Assistant runtime state (after restoring an older copy, raise `initial_sequence` as described in [tuya-beacon-p1.md](tuya-beacon-p1.md)).
 
 Never store these backup contents or credential values in Git. Keep encrypted off-host copies and record their location, owner, retention period, and last successful restore test outside this repository.
 
@@ -68,6 +68,6 @@ The tracked configuration intentionally leaves these decisions pending a live ve
 
 - The ESPHome dashboard (port `6052`) is reachable on the whole LAN over plain HTTP with a login (accepted 2026-12-20: no root on the host for a firewall rule, as for Home Assistant `8123` and Zigbee2MQTT `8082`). Revisit it if it ever needs to be reachable from outside the LAN.
 - Restrict Mosquitto and Zigbee2MQTT port bindings only after identifying every required LAN client and administration path.
-- Verify whether Home Assistant still needs host networking, `NET_ADMIN`, `NET_RAW`, and an unconfined AppArmor profile before removing any of them.
+- Verify whether Home Assistant still needs host networking, `NET_ADMIN`, `NET_RAW`, and an unconfined AppArmor profile before removing any of them. `NET_ADMIN` is required by `tuya_beacon_p1` to send its Bluetooth adverts (see [tuya-beacon-p1.md](tuya-beacon-p1.md)).
 - Confirm the intended alarm policy for presence-based disarming and manual overrides. The nighttime routine fails closed when a monitored door or window is open or unavailable.
 - Verify the configured TTS provider and both speaker entities with a live announcement test. The provider and integration setup are runtime state, not tracked YAML.
