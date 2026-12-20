@@ -94,6 +94,21 @@ class SeqStore:
         finally:
             os.close(fd)  # releases the flock
 
+    def advance(self, device_id: str, floor: int) -> int:
+        """Move the next number up to at least `floor` (never down); return the next number."""
+        if not 0 <= floor <= MAX_SEQUENCE + 1:
+            raise SeqStoreError("sequence floor out of range")
+        fd = self._lock()
+        try:
+            data = self._load()
+            nxt = max(data.get(device_id, 0), floor)
+            if nxt != data.get(device_id):
+                data[device_id] = nxt
+                self._save(data)
+            return nxt
+        finally:
+            os.close(fd)
+
     def peek(self, device_id: str) -> int | None:
         """Next stored number for a device, or None if it has never sent."""
         return self._load().get(device_id)

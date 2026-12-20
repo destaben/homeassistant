@@ -22,6 +22,9 @@ MAX_SEQUENCE = (1 << 24) - 1
 PAYLOAD_LEN = 9
 
 CMD_DP_SET = 0x07
+CMD_STATUS = 0x04          # device -> controller status/reply advert
+COMPANY_ID = 0xD007        # manufacturer data key as Home Assistant reports it (bytes 07 D0 on air)
+DEVICE_ADVERT_LEN = 27     # [cmd|ver][MAC 6][sequence 4][XXTEA block 16] after the company id
 DP_SWITCH = 0x01
 DP_TYPE_BOOL = 0x01
 
@@ -63,6 +66,50 @@ def xxtea_encrypt(block: bytes, key: bytes) -> bytes:
         v[3] = (v[3] + _mix(z, y, total, 3, e, k)) & _MASK
         z = v[3]
     return struct.pack(">4I", *v)
+
+
+def xxtea_decrypt(block: bytes, key: bytes) -> bytes:
+    """Inverse of xxtea_encrypt."""
+    if len(block) != 16 or len(key) != 16:
+        raise ValueError("block and key must each be 16 bytes")
+    v = list(struct.unpack(">4I", block))
+    k = struct.unpack(">4I", key)
+    total = (_ROUNDS * _DELTA) & _MASK
+    y = v[0]
+    for _ in range(_ROUNDS):
+        e = total >> 2 & 3
+        for p in range(3, 0, -1):
+            z = v[p - 1]
+            v[p] = (v[p] - _mix(z, y, total, p, e, k)) & _MASK
+            y = v[p]
+        z = v[3]
+        v[0] = (v[0] - _mix(z, y, total, 0, e, k)) & _MASK
+        y = v[0]
+        total = (total - _DELTA) & _MASK
+    return struct.pack(">4I", *v)
+
+
+def parse_device_advert(payload: bytes, mac: bytes, key: bytes) -> tuple[int, int, bytes] | None:
+    """Decode a device advert (manufacturer data after the company id).
+
+    Returns (command, sequence, data) when the advert belongs to `mac` and decrypts with
+    `key` (the decrypted block must repeat the header sequence), otherwise None. `data` is
+    the 12 bytes after the sequence inside the block.
+    """
+    if len(payload) < DEVICE_ADVERT_LEN or payload[1:7] != mac:
+        return None
+    seq = int.from_bytes(payload[7:11], "big")
+    plain = xxtea_decrypt(payload[11:27], key)
+    if int.from_bytes(plain[:4], "big") != seq:
+        return None
+    return payload[0] & 0x3F, seq, plain[4:]
+
+
+def sn_reply_floor(cmd: int, data: bytes) -> int | None:
+    """If this is an SnReply (cmd 4, data[0] == 0), the sequence the device last accepted."""
+    if cmd != CMD_STATUS or len(data) < 4 or data[0] != 0:
+        return None
+    return int.from_bytes(data[1:4], "big")
 
 
 def mac_name(mac: bytes) -> bytes:
