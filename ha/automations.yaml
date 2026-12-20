@@ -961,8 +961,9 @@
     snapshot_path: "/config/www/snapshots/humo_impresora_{{ now().strftime('%Y%m%d_%H%M%S') }}.jpg"
   actions:
     - action: camera.snapshot
+      continue_on_error: true  # a missing camera must never block the alert
       target:
-        entity_id: camera.ender_3_v3_se_camera
+        entity_id: camera.ender_3_v3_se_webcam
       data:
         filename: "{{ snapshot_path }}"
     - choose:
@@ -1045,8 +1046,9 @@
     - variables:
         snapshot_path: "/config/www/snapshots/impresion_terminada_{{ now().strftime('%Y%m%d_%H%M%S') }}.jpg"
     - action: camera.snapshot
+      continue_on_error: true  # a missing camera must never block the alert
       target:
-        entity_id: camera.ender_3_v3_se_camera
+        entity_id: camera.ender_3_v3_se_webcam
       data:
         filename: "{{ snapshot_path }}"
     - action: notify.mobile_app_david_iphone
