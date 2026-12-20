@@ -1214,7 +1214,8 @@
   description: >-
     Sundays 11:00: read-only health check of Home Assistant (devices with entities unavailable for more than an hour,
     batteries below 25 %, pending updates, last backup, Zigbee bridge, unavailable automations). Gemini summarises it
-    into a persistent notification and a silent push to the iPhone. It changes nothing and never speaks.
+    (plain fallback text if Gemini fails); the summary plus the raw data go to the netwatch Telegram chat (send-only
+    telegram_bot entry) and a persistent notification. It changes nothing and never speaks.
   triggers:
     - trigger: time
       at: "11:00:00"
@@ -1227,7 +1228,8 @@
           {%- set doms = ['binary_sensor','sensor','switch','light','camera','media_player','fan','vacuum','climate','cover','lock'] -%}
           {%- set ns = namespace(devs={}) -%}
           {%- for s in states if s.domain in doms and s.state == 'unavailable'
-               and (now() - s.last_changed).total_seconds() > 3600 -%}
+               and (now() - s.last_changed).total_seconds() > 3600
+               and s.entity_id not in integration_entities('mobile_app') -%}
             {%- set d = device_attr(s.entity_id, 'name_by_user') or device_attr(s.entity_id, 'name') or 'sin dispositivo' -%}
             {%- set ns.devs = dict(ns.devs, **{d: ns.devs.get(d, 0) + 1}) -%}
           {%- endfor -%}
@@ -1236,12 +1238,14 @@
           {% set ns = namespace(l=[]) %}
           {% for s in states.sensor if s.attributes.get('device_class') == 'battery'
              and s.state | is_number and s.state | float < 25 %}
-            {% set ns.l = ns.l + [s.name ~ ' ' ~ (s.state | float | round(0) | int) ~ ' %'] %}
+            {% set ns.l = ns.l + [(s.name | replace(' Battery', '') | replace(' battery', '')) ~ ' ' ~ (s.state | float | round(0) | int) ~ ' %'] %}
           {% endfor %}
           {{ ns.l | join(', ') if ns.l else 'ninguna' }}
         actualizaciones: "{{ states.update | selectattr('state', 'eq', 'on') | map(attribute='name') | join(', ') or 'ninguna' }}"
         copia: "{{ states('sensor.backup_last_successful_automatic_backup') }}"
-        zigbee: "{{ 'conectado' if is_state('binary_sensor.zigbee2mqtt_bridge_connection_state', 'on') else 'DESCONECTADO' }}"
+        zigbee: >-
+          {% set z = states('binary_sensor.zigbee2mqtt_bridge_connection_state') %}
+          {{ 'conectado' if z == 'on' else ('DESCONECTADO' if z == 'off' else 'estado desconocido (' ~ z ~ ')') }}
         autos_caidas: "{{ states.automation | selectattr('state', 'eq', 'unavailable') | map(attribute='name') | join(', ') or 'ninguna' }}"
     - action: ai_task.generate_data
       continue_on_error: true
@@ -1249,9 +1253,9 @@
         task_name: ha_weekly_audit
         entity_id: ai_task.despacho_google_ai_task
         instructions: >-
-          Eres el administrador de un Home Assistant doméstico. Escribe en español un informe semanal muy breve
-          (máximo 5 líneas cortas, sin markdown ni emojis): primero lo que necesita atención y por qué, después una
-          línea con lo que está bien. Nombra cada pila baja y cada dispositivo afectado. No inventes nada. Ignora como normal: el Mac y el iPhone desconectados o con
+          Eres el administrador de un Home Assistant doméstico. Escribe en español un resumen semanal de dos o tres
+          frases cortas, sin listas, sin markdown y sin emojis (los datos detallados van debajo en el mensaje): di qué es
+          lo más importante a revisar y por qué, o que todo está bien. No inventes nada. Ignora como normal: el Mac y el iPhone desconectados o con
           sensores caídos, la cámara de la impresora cuando está apagada, y opciones de la aspiradora.
           Ahora: {{ now().strftime('%Y-%m-%d %H:%M') }}.
           Dispositivos con entidades caídas más de 1 h (número de entidades): {{ caidos or 'ninguno' }}.
@@ -1271,11 +1275,38 @@
         notification_id: ha_weekly_audit
         title: "Revisión semanal de casa"
         message: "{{ texto }}"
-    - action: notify.mobile_app_david_iphone
+    - action: telegram_bot.send_message
+      continue_on_error: true
       data:
-        title: "Revisión semanal de casa"
-        message: "{{ texto }}"
-        data:
-          push:
-            interruption-level: passive
+        entity_id: notify.netwatch_telegram
+        parse_mode: html
+        message: |-
+          {%- macro e(s) -%}{{ s | string | replace('&', '&amp;') | replace('<', '&lt;') | replace('>', '&gt;') }}{%- endmacro -%}
+          {%- macro lista(valor, vacio) -%}
+          {%- if valor in ['', 'ninguna', 'ninguno'] -%}✅ {{ vacio }}
+          {%- else -%}{%- for x in valor.split(', ') %}• {{ e(x) }}{{ '\n' if not loop.last }}{% endfor -%}
+          {%- endif -%}
+          {%- endmacro -%}
+          🏠 <b>Revisión semanal de casa</b>
+          <i>{{ ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'][now().weekday()] }} {{ now().strftime('%d/%m/%Y') }}</i>
+
+          📝 {{ e(texto) }}
+
+          🔋 <b>Pilas bajas (&lt; 25 %)</b>
+          {{ lista(pilas, 'Todas bien') }}
+
+          📵 <b>Dispositivos con fallos (&gt; 1 h)</b>
+          {{ lista(caidos, 'Ninguno') }}
+
+          ⬆️ <b>Actualizaciones</b>
+          {{ lista(actualizaciones, 'Todo al día') }}
+
+          💾 <b>Última copia</b>
+          {{ '✅ ' ~ (as_timestamp(copia, 0) | timestamp_custom('%d/%m %H:%M')) if copia not in ['unknown', 'unavailable'] else '❌ ' ~ copia }}
+
+          📡 <b>Zigbee</b>
+          {{ ('✅ ' if zigbee == 'conectado' else '❌ ') ~ e(zigbee) }}
+
+          ⚙️ <b>Automatizaciones caídas</b>
+          {{ lista(autos_caidas, 'Ninguna') }}
   mode: single
