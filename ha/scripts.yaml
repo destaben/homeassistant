@@ -53,8 +53,8 @@ vacuum_clean_all_or_return:
 anunciar:
   alias: Anunciar por los altavoces
   description: >-
-    Dice un mensaje en voz alta por los altavoces de casa. Úsalo cuando pidan avisar, anunciar o decir algo
-    en una habitación o en toda la casa.
+    Dice un mensaje en voz alta por los altavoces del dormitorio y del despacho. Úsalo cuando pidan avisar,
+    anunciar o decir algo. No hay altavoz en el salón: lo de allí es la tele y no se usa.
   icon: mdi:bullhorn
   mode: queued
   max: 5
@@ -67,23 +67,22 @@ anunciar:
         text:
     donde:
       name: Dónde
-      description: "Habitación: salon, dormitorio, despacho o todos."
+      description: "Habitación: dormitorio, despacho o todos (dormitorio y despacho)."
       required: false
       default: todos
       selector:
         select:
           options:
-            - salon
             - dormitorio
             - despacho
             - todos
   sequence:
     - variables:
         destinos:
-          salon: [media_player.salon]
+          # No salon entry on purpose: media_player.salon is the Chromecast on the TV and speaking there turns the TV on.
           dormitorio: [media_player.dormitorio]
           despacho: [media_player.despacho]
-          todos: [media_player.salon, media_player.dormitorio, media_player.despacho]
+          todos: [media_player.dormitorio, media_player.despacho]
         clave: "{{ donde | default('todos', true) | string | trim | lower | replace('ó', 'o') }}"
         altavoces: "{{ destinos.get(clave, []) }}"
     - if:
