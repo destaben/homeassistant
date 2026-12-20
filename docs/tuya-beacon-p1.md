@@ -98,7 +98,7 @@ container.
 
 ## Verify
 
-1. `light.gu10_pasillo` exists and has `assumed_state: true`.
+1. `light.gu10_pasillo` exists, has `assumed_state: true` and follows the `Luz pasillo` group.
 2. Turning it off and on from the UI switches the bulb, and the sequence file grows by exactly 2.
 3. Bluetooth sensors (for example the Bluetti) keep updating during and after the commands.
 4. After the host's nightly reboot the state is restored and one command still works.
@@ -118,7 +118,9 @@ the integration).
    with the key and read its sequence number, then start a little above it.
 4. Add an entry under `devices:` with its own `initial_sequence`. Counters are stored per MAC.
 5. With several bulbs, commands sent less than 3 seconds apart on the same advertising instance cut the previous
-   advert short. If that becomes a problem, give each bulb its own instance.
+   advert short. A light group sends to every member at the same moment, so give each Bluetooth bulb in a group its
+   own instance. `instance` is a platform option, so that means one `platform: tuya_beacon_p1` block per bulb.
+6. If it is a hallway bulb, add it to the `Luz pasillo` group.
 
 ## Checking More DPs Later
 

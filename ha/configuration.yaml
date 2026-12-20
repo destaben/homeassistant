@@ -197,86 +197,39 @@ light:
         local_key: !secret tuya_beacon_gu10_pasillo_local_key
         initial_sequence: 10140
 
-mqtt:
-  switch:
-    - name: "light_1_mqtt"
-      state_topic: "zigbee2mqtt/light_1"
-      command_topic: "zigbee2mqtt/light_1/set"
-      payload_on: '{"state": "ON"}'
-      payload_off: '{"state": "OFF"}'
-      state_on: "ON"
-      state_off: "OFF"
-      value_template: "{{ value_json.state }}"
-      qos: 1
-      retain: true
-
-    - name: "light_2_mqtt"
-      state_topic: "zigbee2mqtt/light_2"
-      command_topic: "zigbee2mqtt/light_2/set"
-      payload_on: '{"state": "ON"}'
-      payload_off: '{"state": "OFF"}'
-      state_on: "ON"
-      state_off: "OFF"
-      value_template: "{{ value_json.state }}"
-      qos: 1
-      retain: true
-
-    - name: "light_3_mqtt"
-      state_topic: "zigbee2mqtt/light_3"
-      command_topic: "zigbee2mqtt/light_3/set"
-      payload_on: '{"state": "ON"}'
-      payload_off: '{"state": "OFF"}'
-      state_on: "ON"
-      state_off: "OFF"
-      value_template: "{{ value_json.state }}"
-      qos: 1
-      retain: true
-
-    - name: "light_4_mqtt"
-      state_topic: "zigbee2mqtt/light_4"
-      command_topic: "zigbee2mqtt/light_4/set"
-      payload_on: '{"state": "ON"}'
-      payload_off: '{"state": "OFF"}'
-      state_on: "ON"
-      state_off: "OFF"
-      value_template: "{{ value_json.state }}"
-      qos: 1
-      retain: true
-
-    - name: "light_5_mqtt"
-      state_topic: "zigbee2mqtt/light_5"
-      command_topic: "zigbee2mqtt/light_5/set"
-      payload_on: '{"state": "ON"}'
-      payload_off: '{"state": "OFF"}'
-      state_on: "ON"
-      state_off: "OFF"
-      value_template: "{{ value_json.state }}"
-      qos: 1
-      retain: true
-
-    - name: "light_6_mqtt"
-      state_topic: "zigbee2mqtt/light_6"
-      command_topic: "zigbee2mqtt/light_6/set"
-      payload_on: '{"state": "ON"}'
-      payload_off: '{"state": "OFF"}'
-      state_on: "ON"
-      state_off: "OFF"
-      value_template: "{{ value_json.state }}"
-      qos: 1
-      retain: true
-
-    - name: "light_7_mqtt"
-      state_topic: "zigbee2mqtt/light_7"
-      command_topic: "zigbee2mqtt/light_7/set"
-      payload_on: '{"state": "ON"}'
-      payload_off: '{"state": "OFF"}'
-      state_on: "ON"
-      state_off: "OFF"
-      value_template: "{{ value_json.state }}"
-      qos: 1
-      retain: true
+  # Whole hallway (homelab-infra#52): the six Zigbee2MQTT bulbs and the Bluetooth GU10, in the
+  # order of the old numbered endpoints light_1..light_7. On when any member is on; the GU10
+  # state is assumed, so the group state can be wrong after a wall-switch or power cut.
+  - platform: group
+    name: "Luz pasillo"
+    unique_id: luz_pasillo
+    entities:
+      - light.0xb40ecfd17abb0000  # light_1
+      - light.gu10_pasillo  # light_2
+      - light.0xb40ecfd0331f0000  # light_3
+      - light.0xb40ecfd099210000  # light_4
+      - light.0xb40ecfd02b260000  # light_5
+      - light.0xb40ecfd122d40000  # light_6
+      - light.0xb40ecfd0362b0000  # light_7
 
 template:
+  # Compatibility bridge for the "Casa" floor-plan dashboard (homelab-infra floorplan), whose
+  # baked hallway model still targets switch.light. It mirrors and drives the Luz pasillo group.
+  # Remove it once the floor plan is re-rendered against light.luz_pasillo.
+  - switch:
+      - name: "Luz pasillo (plano)"
+        unique_id: luz_pasillo_floorplan_bridge
+        default_entity_id: switch.light
+        state: "{{ is_state('light.luz_pasillo', 'on') }}"
+        availability: "{{ has_value('light.luz_pasillo') }}"
+        turn_on:
+          - action: light.turn_on
+            target:
+              entity_id: light.luz_pasillo
+        turn_off:
+          - action: light.turn_off
+            target:
+              entity_id: light.luz_pasillo
   # Daily forecast summary for Assist (homelab-infra#51, F3).
   - triggers:
       - trigger: time_pattern

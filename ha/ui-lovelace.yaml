@@ -59,7 +59,7 @@ views:
               - type: horizontal-stack
                 cards:
                   - type: button
-                    entity: switch.light
+                    entity: light.luz_pasillo
                     show_name: false
                     show_state: true
                     icon: mdi:lightbulb
