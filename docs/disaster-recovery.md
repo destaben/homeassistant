@@ -41,7 +41,7 @@ Do not run a restore host against the production Zigbee coordinator or network u
    docker compose config --quiet
    ```
 
-7. From `/opt/homeassistant`, start the restored stack with `docker compose pull`, `docker compose up -d`, and `docker compose ps`. Do not start or restart the production deployment merely to test this document.
+7. Install the custom integrations and plugins first (step 9) when they are required to load the restored configuration. From `/opt/homeassistant`, start the restored stack with `docker compose pull`, `docker compose up -d`, and `docker compose ps`. Do not start or restart the production deployment merely to test this document.
 8. In Home Assistant, run **Developer Tools → YAML → Check configuration** before any production reload or restart.
 9. Install the custom integrations and plugins at the versions in [custom-integrations.md](custom-integrations.md). Restore and configure Browser Mod if camera popups are required: install the approved version, add the integration, restart through the approved process, and register each browser. The dashboard uses Browser Mod at runtime but it is intentionally not tracked.
 
@@ -66,6 +66,7 @@ separate deployment directory or copy only the Compose file into one.
 
 The tracked configuration intentionally leaves these decisions pending a live verification. Record the approved outcome and test it after recovery:
 
+- The ESPHome dashboard (port `6052`) is reachable on the whole LAN over plain HTTP with a login (accepted 2026-12-20: no root on the host for a firewall rule, as for Home Assistant `8123` and Zigbee2MQTT `8082`). Revisit it if it ever needs to be reachable from outside the LAN.
 - Restrict Mosquitto and Zigbee2MQTT port bindings only after identifying every required LAN client and administration path.
 - Verify whether Home Assistant still needs host networking, `NET_ADMIN`, `NET_RAW`, and an unconfined AppArmor profile before removing any of them.
 - Confirm the intended alarm policy for presence-based disarming and manual overrides. The nighttime routine fails closed when a monitored door or window is open or unavailable.

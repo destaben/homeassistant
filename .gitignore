@@ -30,7 +30,7 @@ zigbee2mqtt/state.json
 zigbee2mqtt/log/
 zigbee2mqtt/coordinator_backup.json
 
-# ESPHome device configs (own repository, API and OTA keys)
+# ESPHome device configs, API and OTA keys (deployment data; back it up per docs/disaster-recovery.md)
 esphome/
 
 # Mosquitto runtime certs/passwd

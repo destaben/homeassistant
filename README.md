@@ -14,7 +14,7 @@ The tracked [Compose file](docker-compose.yaml) defines these services:
 | Matter Hub | `ghcr.io/riddix/home-assistant-matter-hub:2.1.1` (digest-pinned) | Host network mode; web UI `8482` (login required), Matter bridge `5540` |
 | ESPHome | `ghcr.io/esphome/esphome:2026.9.1` | Host network mode; dashboard on port `6052`, login from `ESPHOME_USERNAME` and `ESPHOME_PASSWORD` in the untracked `.env` |
 
-`esphome/` and `.env` are untracked and gitignored (device keys and the dashboard login). Create them on the host before `docker compose up`; see the [disaster recovery runbook](docs/disaster-recovery.md).
+`esphome/` and `.env` are untracked and gitignored (device keys and the dashboard login). Create the `esphome/` directory (or restore it) and a `.env` with both variables on the host before `docker compose up`; Compose aborts for every service while they are missing; see the [disaster recovery runbook](docs/disaster-recovery.md).
 
 nginx and Cloudflared are not defined in the tracked Compose file. Check the current [GitHub issue tracker](https://github.com/destaben/homeassistant/issues) for proposed work and status; issue state is not maintained in this README.
 
