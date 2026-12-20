@@ -29,6 +29,32 @@ defines these configuration-owned capabilities:
 - Seven MQTT switches implement the numbered lighting endpoints.
 - Recorder, history, logbook, API, and Assist pipeline support are enabled.
 - A snapshot-retention shell command removes old alarm snapshots.
+- `script.anunciar` speaks a message with the Gemini TTS engine on the Cast
+  speakers (`donde`: `dormitorio`, `despacho` or `todos` = both, default
+  `todos`; an unknown room, including `salon`, logs a warning and speaks
+  nothing, because the salon Cast device is the TV's Chromecast). It is exposed
+  to Assist, and every spoken alert goes through it.
+- A trigger-based template sensor, `Previsión del tiempo`, summarizes today's
+  and tomorrow's daily forecast from `weather.casa` every 30 minutes.
+- Three automations use the Gemini AI Task entity: `alarm.person_described`
+  (scene description to both phones while the alarm is on, never identity),
+  `ender.ai_failure_watch` (printer webcam check every 10 minutes while
+  printing, notification only) and `ha.weekly_ai_audit` (below). Each one has
+  a fallback or skips its message if Gemini fails. Spoken summaries are on
+  demand only.
+- `ha.weekly_ai_audit` runs on Sundays at 11:00: a read-only health check
+  (devices with entities unavailable for more than an hour, batteries below
+  25 %, pending updates, last backup, Zigbee bridge, unavailable automations)
+  summarised by Gemini (plain text if Gemini fails). The summary and the raw
+  data go to the netwatch Telegram chat through a send-only `telegram_bot`
+  entry (configured in the UI, entity `notify.netwatch_telegram`) as HTML
+  (`parse_mode: html`; every name is HTML-escaped, keep it that way) and to a
+  persistent notification. Entities of the `mobile_app` integration (phones,
+  laptops) are left out of the unavailable list, because being offline is
+  normal for them.
+- The printer alerts (`smoke.printing_alert`, `ender.print_complete_snapshot`)
+  take their photo from `camera.ender_3_v3_se_webcam` with
+  `continue_on_error`, so a missing camera never blocks the alert itself.
 
 [`ha/scenes.yaml`](../ha/scenes.yaml) is currently empty. Do not propose scene
 changes as though a configured scene catalog exists.
@@ -63,7 +89,7 @@ Source: [`ha/automations.yaml`](../ha/automations.yaml).
   and the nighttime arming precondition.
 - The alarm automation can capture a camera snapshot, issue local media alerts,
   send mobile notifications, and apply a cooldown. It also has explicit enable
-  and disable announcements.
+  and disable announcements, spoken through `script.anunciar`.
 - Night arming requires both configured phone-battery signals, both configured
   people at home, the alarm disabled, and all tracked contacts closed. If a
   contact is open or unavailable, it announces the reason rather than arming.

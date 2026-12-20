@@ -59,6 +59,24 @@ services:
     network_mode: host  # Required for mDNS discovery of ESPHome devices
     restart: unless-stopped
 
+  matter-hub:
+    # Publishes the HA entities labelled "matter" to Google Home over Matter.
+    container_name: matter-hub
+    image: ghcr.io/riddix/home-assistant-matter-hub:2.1.1@sha256:eb094708432a0b1c0acb81954bca0214bbfb762ea0329f5d682c2c1edc910ab7
+    env_file:  # HA token and web UI login; mode 0600, never committed (absent in CI)
+      - path: ./matter-hub/.env
+        required: false
+    environment:
+      - HAMH_MDNS_NETWORK_INTERFACE=eno1  # advertise only on the LAN, not on the Docker bridges
+      - HAMH_MDNS_STRIP_GLOBAL_IPV6=true  # the ISP IPv6 prefix changes; use link-local/ULA only
+    volumes:
+      - ./matter-hub/data:/data
+    network_mode: host  # Matter needs mDNS and IPv6 on the LAN
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 384m
+    restart: unless-stopped
+
 networks:
   homeassistant-net:
     driver: bridge
