@@ -30,7 +30,10 @@ The Bluetti BT manifest reports `0.2.2`; the Marketplace release is `0.2.3`. Use
 1. Read each release note between the installed and the new version for breaking changes and for the minimum Home
    Assistant version. Upgrade Home Assistant first when a release requires it.
 2. Make sure a Home Assistant backup from the same day exists.
-3. Install the updates from Settings → Updates (or the Marketplace), then restart Home Assistant once.
+3. Install the updates from Settings → Updates (or the Marketplace). Items installed by "Manual copy" (Browser Mod)
+   have no update entity: download the new release from its source repository, copy it to
+   `ha/custom_components/<domain>/`, and keep the old folder until the check in step 4 passes. Then restart Home
+   Assistant once.
 4. Check that each config entry is loaded, compare the log with the previous run, and look for entities that became
    unavailable or gained a `_2` suffix (a changed unique ID).
 5. Update the table above and the Home Assistant version line in the same pull request as any image tag change.
