@@ -1,0 +1,104 @@
+"""Frame builder for Tuya Beacon v1 ("P1") controller-to-device adverts.
+
+A P1 command is one legacy advertisement (31 bytes):
+
+    02 01 01                Flags
+    09 09 <8 chars>         Complete Local Name = first 8 chars of Base64(device MAC)
+    11 07 <16 bytes>        one 128-bit service UUID = XXTEA-encrypted command block
+
+The XXTEA variant (big-endian words, 19 rounds) and the CRC-8 follow the open-source
+beacon-cooked codec (MIT, https://github.com/MadeinTaly/beacon-cooked), which served as
+the reference. This module only contains what sending commands needs. Pure stdlib, no
+Home Assistant imports, so it can be tested on its own.
+"""
+
+from __future__ import annotations
+
+import base64
+import struct
+
+FRAME_LEN = 31
+MAX_SEQUENCE = (1 << 24) - 1
+PAYLOAD_LEN = 9
+
+CMD_DP_SET = 0x07
+DP_SWITCH = 0x01
+DP_TYPE_BOOL = 0x01
+
+_MASK = 0xFFFFFFFF
+_DELTA = 0x9E3779B9
+_ROUNDS = 19
+
+
+def crc8(data: bytes) -> int:
+    """CRC-8/SMBUS: polynomial 0x07, init 0, no reflection, no final XOR."""
+    value = 0
+    for byte in data:
+        value ^= byte
+        for _ in range(8):
+            value = ((value << 1) ^ 0x07) & 0xFF if value & 0x80 else (value << 1) & 0xFF
+    return value
+
+
+def _mix(z: int, y: int, total: int, p: int, e: int, k: tuple[int, ...]) -> int:
+    return (((z >> 5 ^ y << 2) + (y >> 3 ^ z << 4)) ^ ((total ^ y) + (k[(p & 3) ^ e] ^ z))) & _MASK
+
+
+def xxtea_encrypt(block: bytes, key: bytes) -> bytes:
+    """Encrypt one 16-byte block with Tuya's big-endian XXTEA variant."""
+    if len(block) != 16 or len(key) != 16:
+        raise ValueError("block and key must each be 16 bytes")
+    v = list(struct.unpack(">4I", block))
+    k = struct.unpack(">4I", key)
+    total = 0
+    z = v[3]
+    for _ in range(_ROUNDS):
+        total = (total + _DELTA) & _MASK
+        e = total >> 2 & 3
+        for p in range(3):
+            y = v[p + 1]
+            v[p] = (v[p] + _mix(z, y, total, p, e, k)) & _MASK
+            z = v[p]
+        y = v[0]
+        v[3] = (v[3] + _mix(z, y, total, 3, e, k)) & _MASK
+        z = v[3]
+    return struct.pack(">4I", *v)
+
+
+def mac_name(mac: bytes) -> bytes:
+    """Local name a P1 device listens for: the first 8 characters of Base64(MAC)."""
+    if len(mac) != 6:
+        raise ValueError("MAC must be 6 bytes")
+    return base64.b64encode(mac)[:8]
+
+
+def parse_mac(text: str) -> bytes:
+    """Parse 'AA:BB:CC:DD:EE:FF' (or without separators) into 6 bytes."""
+    raw = bytes.fromhex(text.replace(":", "").replace("-", ""))
+    if len(raw) != 6:
+        raise ValueError("MAC must be 6 bytes")
+    return raw
+
+
+def build_frame(mac: bytes, cmd: int, seq: int, payload: bytes, key: bytes) -> bytes:
+    """Build the 31-byte advertising data for one P1 command."""
+    if len(mac) != 6:
+        raise ValueError("MAC must be 6 bytes")
+    if len(key) != 16:
+        raise ValueError("key must be 16 bytes")
+    if len(payload) > PAYLOAD_LEN:
+        raise ValueError("payload must be at most 9 bytes")
+    if not 0 <= seq <= MAX_SEQUENCE:
+        raise ValueError("sequence must fit in 24 bits")
+    if not 0 <= cmd <= 0xFF:
+        raise ValueError("command must be one byte")
+    plain = bytes([cmd, crc8(mac)]) + seq.to_bytes(3, "big") + payload.ljust(PAYLOAD_LEN, b"\0")
+    plain += bytes([crc8(plain[1:14]), 0])
+    frame = b"\x02\x01\x01" + b"\x09\x09" + mac_name(mac) + b"\x11\x07" + xxtea_encrypt(plain, key)
+    assert len(frame) == FRAME_LEN
+    return frame
+
+
+def onoff_payload(on: bool) -> bytes:
+    """DP 1 (switch), type bool, length 1."""
+    return bytes([DP_SWITCH, DP_TYPE_BOOL, 1, 1 if on else 0])

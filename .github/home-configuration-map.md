@@ -27,6 +27,11 @@ defines these configuration-owned capabilities:
 - Five `input_text` helpers retain sanitized recent public Meshtastic activity.
 - Derivative and statistics sensors summarize configured Meshtastic counters.
 - Seven MQTT switches implement the numbered lighting endpoints.
+- One `tuya_beacon_p1` light, `GU10 pasillo`, drives the hallway's Tuya Bluetooth
+  beacon bulb with one-way adverts from `hci0` (repository integration in
+  `ha/custom_components/tuya_beacon_p1/`, runbook
+  [`docs/tuya-beacon-p1.md`](../docs/tuya-beacon-p1.md)). Its state is assumed,
+  not reported by the bulb.
 - Recorder, history, logbook, API, and Assist pipeline support are enabled.
 - A snapshot-retention shell command removes old alarm snapshots.
 - `script.anunciar` speaks a message with the Gemini TTS engine on the Cast

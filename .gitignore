@@ -6,7 +6,9 @@ ha/know_devices.yaml
 # Home Assistant configuration folders
 ha/www/
 ha/blueprints/
-ha/custom_components/
+ha/custom_components/*
+# Our own integration is tracked (code only, no secrets or runtime state)
+!ha/custom_components/tuya_beacon_p1/
 
 # Logs
 ha/home-assistant.log*

@@ -1,6 +1,7 @@
 # Custom Integrations and Frontend Plugins
 
-Home Assistant's `custom_components/` and `www/` folders are ignored by Git. This file is the tracked record of what
+Home Assistant's `custom_components/` and `www/` folders are ignored by Git, except our own
+`custom_components/tuya_beacon_p1/`, which lives in this repository. This file is the tracked record of what
 runs there, where it comes from, and which version is pinned, so a rebuild installs the same set.
 
 Since Home Assistant 2026.11, HACS is built in as the **Marketplace** (Settings → Marketplace). Items marked
@@ -20,6 +21,7 @@ Recorded for Home Assistant `2026.12.2` (the image tag in [docker-compose.yaml](
 | Meshtastic | `meshtastic` | `meshtastic/home-assistant` | Integration | Marketplace | `v0.9.0` |
 | Moonraker | `moonraker` | `marcolivierarsenault/moonraker-home-assistant` | Integration | Marketplace | `1.15.1` |
 | Tapo: Cameras Control | `tapo_control` | `JurajNyiri/HomeAssistant-Tapo-Control` | Integration | Marketplace | `7.3.13` |
+| Tuya Beacon P1 | `tuya_beacon_p1` | this repository ([runbook](tuya-beacon-p1.md)) | Integration | Repo copy | `0.1.0` |
 | Xiaomi Miot | `xiaomi_miot` | `al-one/hass-xiaomi-miot` | Integration | Marketplace | `v1.1.6` |
 | Xiaomi Vacuum Map Card | `/local/community/lovelace-xiaomi-vacuum-map-card/` | `PiotrMachowski/lovelace-xiaomi-vacuum-map-card` | Dashboard plugin | Marketplace | `v2.4.1` |
 
@@ -30,7 +32,8 @@ The Bluetti BT manifest reports `0.2.2`; the Marketplace release is `0.2.3`. Use
 1. Read each release note between the installed and the new version for breaking changes and for the minimum Home
    Assistant version. Upgrade Home Assistant first when a release requires it.
 2. Make sure a Home Assistant backup from the same day exists.
-3. Install the updates from Settings → Updates (or the Marketplace). Items installed by "Manual copy" (Browser Mod)
+3. Install the updates from Settings → Updates (or the Marketplace). Tuya Beacon P1 ("Repo copy") is updated by deploying
+   this repository's folder (see its runbook). Items installed by "Manual copy" (Browser Mod)
    have no update entity: download the new release from its source repository, copy it to
    `ha/custom_components/<domain>/`, and keep the old folder until the check in step 4 passes. Then restart Home
    Assistant once.
