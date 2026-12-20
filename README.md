@@ -11,6 +11,7 @@ The tracked [Compose file](docker-compose.yaml) defines these services:
 | Home Assistant | `ghcr.io/home-assistant/home-assistant:2026.9.4` | Host network mode |
 | Zigbee2MQTT | `koenkk/zigbee2mqtt:2.8.0` | Host port `8082` maps to container port `8080` |
 | Mosquitto | `eclipse-mosquitto:2.0` | Host port `1883`; bridge network |
+| Matter Hub | `ghcr.io/riddix/home-assistant-matter-hub:2.1.1` (digest-pinned) | Host network mode; web UI `8482` (login required), Matter bridge `5540` |
 
 nginx and Cloudflared are not defined in the tracked Compose file. Check the current [GitHub issue tracker](https://github.com/destaben/homeassistant/issues) for proposed work and status; issue state is not maintained in this README.
 
