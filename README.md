@@ -8,10 +8,13 @@ The tracked [Compose file](docker-compose.yaml) defines these services:
 
 | Service | Image | Configured ports / networking |
 |---|---|---|
-| Home Assistant | `ghcr.io/home-assistant/home-assistant:2026.9.4` | Host network mode |
+| Home Assistant | `ghcr.io/home-assistant/home-assistant:2026.12.2` | Host network mode |
 | Zigbee2MQTT | `koenkk/zigbee2mqtt:2.8.0` | Host port `8082` maps to container port `8080` |
-| Mosquitto | `eclipse-mosquitto:2.0` | Host port `1883`; bridge network |
+| Mosquitto | `eclipse-mosquitto:2.0.18` (pinned by digest) | Host port `1883`; bridge network |
 | Matter Hub | `ghcr.io/riddix/home-assistant-matter-hub:2.1.1` (digest-pinned) | Host network mode; web UI `8482` (login required), Matter bridge `5540` |
+| ESPHome | `ghcr.io/esphome/esphome:2026.9.1` | Host network mode; dashboard on port `6052`, login from `ESPHOME_USERNAME` and `ESPHOME_PASSWORD` in the untracked `.env` |
+
+`esphome/` and `.env` are untracked and gitignored (device keys and the dashboard login). Create the `esphome/` directory (or restore it) and a `.env` with both variables on the host before `docker compose up`; Compose aborts for every service while they are missing; see the [disaster recovery runbook](docs/disaster-recovery.md).
 
 nginx and Cloudflared are not defined in the tracked Compose file. Check the current [GitHub issue tracker](https://github.com/destaben/homeassistant/issues) for proposed work and status; issue state is not maintained in this README.
 
@@ -35,11 +38,11 @@ The YAML dashboard uses one sections-based Casa view organized by room. Keep roo
 
 For the vacuum, the **Estancias** control opens the native area selector and **Casa completa** runs the tracked script that starts a whole-home clean or sends an active vacuum back to its base. Camera controls belong with their rooms: the `mdi:cctv` buttons open a Browser Mod popup with the stream under demand. Preserve these explicit labels and actions when changing the dashboard.
 
-Browser Mod is installed locally as a custom integration through HACS or `ha/custom_components/browser_mod/`, which is intentionally ignored by Git. After installing or updating it, restart Home Assistant, add **Browser Mod** in **Settings → Devices & Services**, restart once more, and register the browser in its Browser Mod panel before testing camera popups. This runtime setup is not established by the tracked YAML alone.
+Browser Mod is installed locally as a custom integration in `ha/custom_components/browser_mod/`, which is intentionally ignored by Git. Every custom integration and dashboard plugin, with its source and pinned version, is listed in [docs/custom-integrations.md](docs/custom-integrations.md). After installing or updating it, restart Home Assistant, add **Browser Mod** in **Settings → Devices & Services**, restart once more, and register the browser in its Browser Mod panel before testing camera popups. This runtime setup is not established by the tracked YAML alone.
 
 ## Validation
 
-The tracked [GitHub Actions workflow](.github/workflows/validate.yml) runs YAML linting, Docker Compose validation, and a Home Assistant configuration check. The Home Assistant check is blocking: syntax and configuration errors fail the job. Device-registry references may not resolve outside the live instance, so those automations log setup errors in CI without failing it; a passing check does not prove that device-linked automations work on the live system. Pull-request runs are path-filtered to HA YAML and `docker-compose.yaml`; pushes to `main` or `master` trigger the workflow.
+The tracked [GitHub Actions workflow](.github/workflows/validate.yml) runs YAML linting, Docker Compose validation, and a Home Assistant configuration check. The Home Assistant check is blocking: syntax and configuration errors fail the job. Device-registry references may not resolve outside the live instance, so those automations log setup errors in CI without failing it; a passing check does not prove that device-linked automations work on the live system. Pull-request runs are path-filtered; the trigger paths in the workflow are the source of truth; pushes to `main` or `master` trigger the workflow.
 
 Run the checks locally from the repository root:
 
@@ -52,6 +55,8 @@ yamllint -c .yamllint.yml \
   ha/scenes.yaml ha/ui-lovelace.yaml
 docker compose config --quiet
 ```
+
+Compose requires `ESPHOME_USERNAME` and `ESPHOME_PASSWORD` (from the untracked `.env`, or set to placeholders as CI does) for every command, so `docker compose config --quiet` fails without them. Always keep `--quiet`: plain `docker compose config` prints the ESPHome password, so do not share its output.
 
 For HA-specific validation, also use **Developer Tools → YAML → Check configuration** in the target Home Assistant instance before restarting or reloading a production system. That live check cannot be run from this documentation review.
 

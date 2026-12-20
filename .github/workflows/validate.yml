@@ -37,6 +37,10 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Validate docker-compose.yaml
+        env:
+          # Placeholders: the real values live in the untracked .env on the host.
+          ESPHOME_USERNAME: ci
+          ESPHOME_PASSWORD: ci
         run: docker compose config --quiet
 
   mosquitto-policy:
@@ -60,7 +64,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Write HA version file
-        run: echo "2026.9.4" > ha/.HA_VERSION
+        run: echo "2026.12.2" > ha/.HA_VERSION
 
       - name: Create dummy secrets.yaml for CI
         run: |
