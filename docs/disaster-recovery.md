@@ -9,6 +9,8 @@ The Git repository restores the tracked Compose, Home Assistant, Mosquitto, and 
 - Home Assistant runtime state needed by the deployment, including integration and entity registries, custom integrations, frontend resources, and media required by automations.
 - Zigbee2MQTT data, including its configuration, coordinator backup, network key, and state.
 - Home Assistant secrets and Mosquitto password material.
+- ESPHome data in `esphome/`: device configs, `secrets.yaml`, and the API encryption and OTA keys. Without them the devices cannot be updated over the air or re-adopted and must be re-flashed over USB.
+- The `.env` file holding `ESPHOME_USERNAME` and `ESPHOME_PASSWORD`, the ESPHome dashboard login.
 - The custom integrations and dashboard plugins listed with their pinned versions in [custom-integrations.md](custom-integrations.md), including Browser Mod.
 
 Never store these backup contents or credential values in Git. Keep encrypted off-host copies and record their location, owner, retention period, and last successful restore test outside this repository.
@@ -24,9 +26,9 @@ Do not run a restore host against the production Zigbee coordinator or network u
 ## Restore Procedure
 
 1. Clone this repository at the intended revision to `/opt/homeassistant`. This single checkout is both the tracked configuration and the Compose working directory.
-2. Restore Home Assistant runtime data, Zigbee2MQTT data, and Mosquitto password material into that checkout with their original ownership and permissions. Use [ha/secrets.yaml.example](../ha/secrets.yaml.example) only as a list of secret-key names; obtain values from the approved secret store.
+2. Restore Home Assistant runtime data, Zigbee2MQTT data, ESPHome data (`esphome/`), the `.env` file, and Mosquitto password material into that checkout with their original ownership and permissions. Use [ha/secrets.yaml.example](../ha/secrets.yaml.example) only as a list of secret-key names; obtain values from the approved secret store.
 3. Confirm the Mosquitto password file exists in the restored directory mounted as `/etc/mosquitto/passwd`. Keep anonymous access disabled.
-4. Confirm the Home Assistant, Zigbee2MQTT, and Mosquitto mount paths in [docker-compose.yaml](../docker-compose.yaml) exist inside `/opt/homeassistant`. Adjust only verified replacement-hardware paths; do not add credentials to Compose.
+4. Confirm the Home Assistant, Zigbee2MQTT, ESPHome, and Mosquitto mount paths in [docker-compose.yaml](../docker-compose.yaml) exist inside `/opt/homeassistant`. Adjust only verified replacement-hardware paths; do not add credentials to Compose.
 5. Run the tracked validation commands:
 
    ```bash
@@ -46,6 +48,7 @@ Do not run a restore host against the production Zigbee coordinator or network u
 Verify these outcomes in the restored environment before treating it as ready:
 
 - Mosquitto rejects anonymous access and Home Assistant and Zigbee2MQTT connect with their restored credentials.
+- The ESPHome dashboard on port `6052` asks for the login from `.env`, and a device accepts an OTA update from it with the restored keys.
 - The Zigbee coordinator is detected at the verified path and expected devices are available.
 - Home Assistant resolves the entities referenced by the dashboard, automations, scripts, and TTS announcements.
 - The alarm starts disabled until an owner confirms the current door/window contacts, presence states, and phone charging states.

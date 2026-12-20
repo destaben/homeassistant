@@ -52,6 +52,10 @@ services:
     volumes:
       - ./esphome:/config
       - /etc/localtime:/etc/localtime:ro
+    environment:
+      # Dashboard login (port 6052 is open to the whole LAN). Values come from the untracked .env file.
+      - USERNAME=${ESPHOME_USERNAME:?set ESPHOME_USERNAME in .env}
+      - PASSWORD=${ESPHOME_PASSWORD:?set ESPHOME_PASSWORD in .env}
     network_mode: host  # Required for mDNS discovery of ESPHome devices
     restart: unless-stopped
 

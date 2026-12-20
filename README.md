@@ -8,9 +8,12 @@ The tracked [Compose file](docker-compose.yaml) defines these services:
 
 | Service | Image | Configured ports / networking |
 |---|---|---|
-| Home Assistant | `ghcr.io/home-assistant/home-assistant:2026.9.4` | Host network mode |
+| Home Assistant | `ghcr.io/home-assistant/home-assistant:2026.12.2` | Host network mode |
 | Zigbee2MQTT | `koenkk/zigbee2mqtt:2.8.0` | Host port `8082` maps to container port `8080` |
-| Mosquitto | `eclipse-mosquitto:2.0` | Host port `1883`; bridge network |
+| Mosquitto | `eclipse-mosquitto:2.0.18` (pinned by digest) | Host port `1883`; bridge network |
+| ESPHome | `ghcr.io/esphome/esphome:2026.9.1` | Host network mode; dashboard on port `6052`, login from `ESPHOME_USERNAME` and `ESPHOME_PASSWORD` in the untracked `.env` |
+
+`esphome/` and `.env` are untracked and gitignored (device keys and the dashboard login). Create them on the host before `docker compose up`; see the [disaster recovery runbook](docs/disaster-recovery.md).
 
 nginx and Cloudflared are not defined in the tracked Compose file. Check the current [GitHub issue tracker](https://github.com/destaben/homeassistant/issues) for proposed work and status; issue state is not maintained in this README.
 
