@@ -1214,7 +1214,8 @@
   description: >-
     Sundays 11:00: read-only health check of Home Assistant (devices with entities unavailable for more than an hour,
     batteries below 25 %, pending updates, last backup, Zigbee bridge, unavailable automations). Gemini summarises it
-    into a persistent notification and a silent push to the iPhone. It changes nothing and never speaks.
+    (plain fallback text if Gemini fails); the summary plus the raw data go to the netwatch Telegram chat (send-only
+    telegram_bot entry) and a persistent notification. It changes nothing and never speaks.
   triggers:
     - trigger: time
       at: "11:00:00"
@@ -1241,7 +1242,9 @@
           {{ ns.l | join(', ') if ns.l else 'ninguna' }}
         actualizaciones: "{{ states.update | selectattr('state', 'eq', 'on') | map(attribute='name') | join(', ') or 'ninguna' }}"
         copia: "{{ states('sensor.backup_last_successful_automatic_backup') }}"
-        zigbee: "{{ 'conectado' if is_state('binary_sensor.zigbee2mqtt_bridge_connection_state', 'on') else 'DESCONECTADO' }}"
+        zigbee: >-
+          {% set z = states('binary_sensor.zigbee2mqtt_bridge_connection_state') %}
+          {{ 'conectado' if z == 'on' else ('DESCONECTADO' if z == 'off' else 'estado desconocido (' ~ z ~ ')') }}
         autos_caidas: "{{ states.automation | selectattr('state', 'eq', 'unavailable') | map(attribute='name') | join(', ') or 'ninguna' }}"
     - action: ai_task.generate_data
       continue_on_error: true
@@ -1271,11 +1274,21 @@
         notification_id: ha_weekly_audit
         title: "Revisión semanal de casa"
         message: "{{ texto }}"
-    - action: notify.mobile_app_david_iphone
+    - action: telegram_bot.send_message
+      continue_on_error: true
       data:
+        entity_id: notify.netwatch_telegram
+        parse_mode: plain_text
         title: "Revisión semanal de casa"
-        message: "{{ texto }}"
-        data:
-          push:
-            interruption-level: passive
+        message: >-
+          {{ texto }}
+
+
+          Datos:
+          - Dispositivos con entidades caídas (>1 h): {{ caidos or 'ninguno' }}
+          - Pilas < 25 %: {{ pilas }}
+          - Actualizaciones: {{ actualizaciones }}
+          - Última copia: {{ as_timestamp(copia, 0) | timestamp_custom('%d/%m %H:%M') if copia not in ['unknown', 'unavailable'] else copia }}
+          - Zigbee: {{ zigbee }}
+          - Automatizaciones caídas: {{ autos_caidas }}
   mode: single

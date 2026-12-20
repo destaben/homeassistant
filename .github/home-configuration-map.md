@@ -36,14 +36,19 @@ defines these configuration-owned capabilities:
   to Assist, and every spoken alert goes through it.
 - A trigger-based template sensor, `Previsión del tiempo`, summarizes today's
   and tomorrow's daily forecast from `weather.casa` every 30 minutes.
-- Two AI automations use the Gemini AI Task entity: `alarm.person_described`
-  (scene description to both phones while the alarm is on, never identity)
-  and `ender.ai_failure_watch` (printer webcam check every 10 minutes while
-  printing, notification only). Spoken summaries are on demand only.
+- Three automations use the Gemini AI Task entity: `alarm.person_described`
+  (scene description to both phones while the alarm is on, never identity),
+  `ender.ai_failure_watch` (printer webcam check every 10 minutes while
+  printing, notification only) and `ha.weekly_ai_audit` (below). Each one has
+  a fallback or skips its message if Gemini fails. Spoken summaries are on
+  demand only.
 - `ha.weekly_ai_audit` runs on Sundays at 11:00: a read-only health check
   (devices with entities unavailable for more than an hour, batteries below
   25 %, pending updates, last backup, Zigbee bridge, unavailable automations)
-  summarised by Gemini into a persistent notification and a silent iPhone push.
+  summarised by Gemini (plain text if Gemini fails). The summary and the raw
+  data go to the netwatch Telegram chat through a send-only `telegram_bot`
+  entry (configured in the UI, entity `notify.netwatch_telegram`, plain text)
+  and to a persistent notification.
 
 [`ha/scenes.yaml`](../ha/scenes.yaml) is currently empty. Do not propose scene
 changes as though a configured scene catalog exists.
