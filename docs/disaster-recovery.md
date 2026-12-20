@@ -9,6 +9,7 @@ The Git repository restores the tracked Compose, Home Assistant, Mosquitto, and 
 - Home Assistant runtime state needed by the deployment, including integration and entity registries, custom integrations, frontend resources, and media required by automations.
 - Zigbee2MQTT data, including its configuration, coordinator backup, network key, and state.
 - Home Assistant secrets and Mosquitto password material.
+- Matter Hub data (`matter-hub/data`: bridge config and Matter fabric keys) and its `matter-hub/.env` (token of the non-admin HA user `matter-hub` and the web UI login). Without the data directory, the bridge must be paired again in Google Home.
 - The version, source, and setup record for locally installed HACS integrations, including Browser Mod.
 
 Never store these backup contents or credential values in Git. Keep encrypted off-host copies and record their location, owner, retention period, and last successful restore test outside this repository.
@@ -25,9 +26,10 @@ Do not run a restore host against the production Zigbee coordinator or network u
 
 1. Clone this repository at the intended revision to `/opt/homeassistant`. This single checkout is both the tracked configuration and the Compose working directory.
 2. Restore Home Assistant runtime data, Zigbee2MQTT data, and Mosquitto password material into that checkout with their original ownership and permissions. Use [ha/secrets.yaml.example](../ha/secrets.yaml.example) only as a list of secret-key names; obtain values from the approved secret store.
-3. Confirm the Mosquitto password file exists in the restored directory mounted as `/etc/mosquitto/passwd`. Keep anonymous access disabled.
-4. Confirm the Home Assistant, Zigbee2MQTT, and Mosquitto mount paths in [docker-compose.yaml](../docker-compose.yaml) exist inside `/opt/homeassistant`. Adjust only verified replacement-hardware paths; do not add credentials to Compose.
-5. Run the tracked validation commands:
+3. Restore `matter-hub/data` and `matter-hub/.env` (mode 0600). If the data directory is lost, create a new non-admin, local-only HA user `matter-hub` with a long-lived token, recreate the bridge filtered on the `matter` entity label, and pair it again in Google Home.
+4. Confirm the Mosquitto password file exists in the restored directory mounted as `/etc/mosquitto/passwd`. Keep anonymous access disabled.
+5. Confirm the Home Assistant, Zigbee2MQTT, and Mosquitto mount paths in [docker-compose.yaml](../docker-compose.yaml) exist inside `/opt/homeassistant`. Adjust only verified replacement-hardware paths; do not add credentials to Compose.
+6. Run the tracked validation commands:
 
    ```bash
    pip install yamllint
@@ -37,9 +39,9 @@ Do not run a restore host against the production Zigbee coordinator or network u
    docker compose config --quiet
    ```
 
-6. From `/opt/homeassistant`, start the restored stack with `docker compose pull`, `docker compose up -d`, and `docker compose ps`. Do not start or restart the production deployment merely to test this document.
-7. In Home Assistant, run **Developer Tools → YAML → Check configuration** before any production reload or restart.
-8. Restore and configure Browser Mod if camera popups are required: install the approved version, add the integration, restart through the approved process, and register each browser. The dashboard uses Browser Mod at runtime but it is intentionally not tracked.
+7. From `/opt/homeassistant`, start the restored stack with `docker compose pull`, `docker compose up -d`, and `docker compose ps`. Do not start or restart the production deployment merely to test this document.
+8. In Home Assistant, run **Developer Tools → YAML → Check configuration** before any production reload or restart.
+9. Restore and configure Browser Mod if camera popups are required: install the approved version, add the integration, restart through the approved process, and register each browser. The dashboard uses Browser Mod at runtime but it is intentionally not tracked.
 
 ## Post-Restore Verification
 
