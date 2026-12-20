@@ -950,8 +950,9 @@
 - id: smoke_alert_while_printing
   alias: smoke.printing_alert
   description: >-
-    On smoke: printer snapshot, critical iPhone notification and, if the printer
-    is printing, pause it, turn the heaters off and sound the sirens.
+    On smoke: if the printer is printing, pause it, turn the heaters off and sound
+    the sirens; then a critical iPhone notification; the printer photo comes last
+    in a separate notification.
   triggers:
     - trigger: state
       entity_id: binary_sensor.smoke_detector_smoke
@@ -960,11 +961,6 @@
   variables:
     snapshot_path: "/config/www/snapshots/humo_impresora_{{ now().strftime('%Y%m%d_%H%M%S') }}.jpg"
   actions:
-    - action: camera.snapshot
-      target:
-        entity_id: camera.ender_3_v3_se_camera
-      data:
-        filename: "{{ snapshot_path }}"
     - choose:
         - conditions:
             - condition: state
@@ -993,6 +989,19 @@
         data:
           push:
             interruption-level: critical
+    # The photo comes last so a slow or missing camera never delays the safety actions or the critical push.
+    - action: camera.snapshot
+      continue_on_error: true  # a missing camera must never block the alert
+      target:
+        entity_id: camera.ender_3_v3_se_webcam
+      data:
+        filename: "{{ snapshot_path }}"
+    - action: notify.mobile_app_david_iphone
+      continue_on_error: true
+      data:
+        title: "Humo: foto de la impresora"
+        message: "Foto tomada tras la alarma de humo (si la cámara está disponible)."
+        data:
           attachment:
             url: "{{ snapshot_path | replace('/config/www', '/local') }}"
   mode: single
@@ -1045,8 +1054,9 @@
     - variables:
         snapshot_path: "/config/www/snapshots/impresion_terminada_{{ now().strftime('%Y%m%d_%H%M%S') }}.jpg"
     - action: camera.snapshot
+      continue_on_error: true  # a missing camera must never block the alert
       target:
-        entity_id: camera.ender_3_v3_se_camera
+        entity_id: camera.ender_3_v3_se_webcam
       data:
         filename: "{{ snapshot_path }}"
     - action: notify.mobile_app_david_iphone

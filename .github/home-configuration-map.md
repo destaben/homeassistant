@@ -47,8 +47,14 @@ defines these configuration-owned capabilities:
   25 %, pending updates, last backup, Zigbee bridge, unavailable automations)
   summarised by Gemini (plain text if Gemini fails). The summary and the raw
   data go to the netwatch Telegram chat through a send-only `telegram_bot`
-  entry (configured in the UI, entity `notify.netwatch_telegram`, plain text)
-  and to a persistent notification.
+  entry (configured in the UI, entity `notify.netwatch_telegram`) as HTML
+  (`parse_mode: html`; every name is HTML-escaped, keep it that way) and to a
+  persistent notification. Entities of the `mobile_app` integration (phones,
+  laptops) are left out of the unavailable list, because being offline is
+  normal for them.
+- The printer alerts (`smoke.printing_alert`, `ender.print_complete_snapshot`)
+  take their photo from `camera.ender_3_v3_se_webcam` with
+  `continue_on_error`, so a missing camera never blocks the alert itself.
 
 [`ha/scenes.yaml`](../ha/scenes.yaml) is currently empty. Do not propose scene
 changes as though a configured scene catalog exists.
