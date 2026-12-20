@@ -26,12 +26,18 @@ defines these configuration-owned capabilities:
 
 - Five `input_text` helpers retain sanitized recent public Meshtastic activity.
 - Derivative and statistics sensors summarize configured Meshtastic counters.
-- Seven MQTT switches implement the numbered lighting endpoints.
+- One light group, `Luz pasillo` (`light.luz_pasillo`), controls the whole
+  hallway: six Zigbee2MQTT-discovered bulbs and the `GU10 pasillo` Bluetooth
+  bulb. It is on when any member is on.
+- A template switch keeps the `switch.light` entity id as a bridge for the
+  floor-plan dashboard: it mirrors and drives `light.luz_pasillo`. Do not use it
+  in new automations; it goes away once the floor plan targets the group.
 - One `tuya_beacon_p1` light, `GU10 pasillo`, drives the hallway's Tuya Bluetooth
   beacon bulb with one-way adverts from `hci0` (repository integration in
   `ha/custom_components/tuya_beacon_p1/`, runbook
   [`docs/tuya-beacon-p1.md`](../docs/tuya-beacon-p1.md)). Its state is assumed,
-  not reported by the bulb.
+  not reported by the bulb. It is a member of `Luz pasillo`, so its assumed
+  state can make the group state wrong after a wall-switch or power cut.
 - Recorder, history, logbook, API, and Assist pipeline support are enabled.
 - A snapshot-retention shell command removes old alarm snapshots.
 - `script.anunciar` speaks a message with the Gemini TTS engine on the Cast
@@ -72,13 +78,17 @@ Source: [`ha/automations.yaml`](../ha/automations.yaml),
 [`ha/configuration.yaml`](../ha/configuration.yaml), and
 [`ha/ui-lovelace.yaml`](../ha/ui-lovelace.yaml).
 
-- The numbered MQTT switches are individual lighting endpoints. `switch.light`
-  is intentionally used as a group control in configured flows; do not assume
-  it is interchangeable with a single numbered endpoint.
+- `light.luz_pasillo` is the hallway group control used by the button, door,
+  entry-motion and home-empty flows. The door-open flow lights the individual
+  hallway bulbs one by one from the door, and entry motion lights a fixed
+  three-bulb subset; both keep the order of the former numbered endpoints
+  (`light_1`..`light_7`), recorded as comments on the group's members. Light
+  steps followed by other actions use `continue_on_error`, so a Bluetooth bulb
+  failure never blocks camera presets or alarm arming.
 - Two Zigbee2MQTT button action topics accept `single`, `double`, and `hold`
   payloads. Existing actions control lighting, plugs, and alarm enablement.
-- Entry contact and entry occupancy flows turn on selected lights. The entry
-  close flow handles delayed group shutdown and camera preset selection.
+- Entry contact and entry occupancy flows turn on hallway bulbs in that fixed
+  order. The entry close flow handles delayed group shutdown and camera preset selection.
 - The dashboard exposes room-oriented direct controls and occupancy/contact
   details. Preserve the existing distinction between a direct toggle and a
   `more-info` action.
@@ -161,9 +171,8 @@ Source: [`ha/configuration.yaml`](../ha/configuration.yaml),
 [`ha/automations.yaml`](../ha/automations.yaml), and
 [`mosquitto/config/mosquitto.conf`](../mosquitto/config/mosquitto.conf).
 
-- Each numbered MQTT light uses matching Zigbee2MQTT state and command topics.
-  Its command payload is JSON with an `ON` or `OFF` state; state parsing reads
-  the JSON `state` property. The switches use QoS 1 and retained state.
+- No YAML MQTT entities remain: the Zigbee bulbs and sensors come from
+  Zigbee2MQTT discovery.
 - Button automations consume Zigbee2MQTT action topics, not Home Assistant
   device triggers. Preserve the payload contract when changing button behavior.
 - Mosquitto listens on its configured listener, disables anonymous access, and

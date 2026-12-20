@@ -40,7 +40,7 @@ For the vacuum, the **Estancias** control opens the native area selector and **C
 
 Browser Mod is installed locally as a custom integration in `ha/custom_components/browser_mod/`, which is intentionally ignored by Git. Every custom integration and dashboard plugin, with its source and pinned version, is listed in [docs/custom-integrations.md](docs/custom-integrations.md). After installing or updating it, restart Home Assistant, add **Browser Mod** in **Settings → Devices & Services**, restart once more, and register the browser in its Browser Mod panel before testing camera popups. This runtime setup is not established by the tracked YAML alone.
 
-The hallway Tuya Bluetooth bulb is driven by this repository's own `tuya_beacon_p1` integration (tracked in `ha/custom_components/tuya_beacon_p1/`); see [docs/tuya-beacon-p1.md](docs/tuya-beacon-p1.md).
+The hallway Tuya Bluetooth bulb is driven by this repository's own `tuya_beacon_p1` integration (tracked in `ha/custom_components/tuya_beacon_p1/`); see [docs/tuya-beacon-p1.md](docs/tuya-beacon-p1.md). All hallway bulbs, Zigbee and Bluetooth, are controlled together through the `Luz pasillo` light group in `ha/configuration.yaml`.
 
 ## Validation
 

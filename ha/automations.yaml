@@ -5,9 +5,9 @@
     payload: single
   condition: []
   action:
-  - service: switch.toggle
+  - service: light.toggle
     target:
-      entity_id: switch.light
+      entity_id: light.luz_pasillo
   mode: single
   id: 85d5859e1db641a1888261c7e50bc843
 - id: meshtastic_public_recent_activity
@@ -124,64 +124,71 @@
     to: 'on'
   condition: []
   action:
-  - service: switch.turn_on
+  - service: light.turn_on
+    continue_on_error: true
     target:
       entity_id:
-      - switch.light_7_mqtt
+      - light.0xb40ecfd0362b0000
   - delay:
       hours: 0
       minutes: 0
       seconds: 0
       milliseconds: 500
-  - service: switch.turn_on
+  - service: light.turn_on
+    continue_on_error: true
     target:
       entity_id:
-      - switch.light_6_mqtt
+      - light.0xb40ecfd122d40000
   - delay:
       hours: 0
       minutes: 0
       seconds: 0
       milliseconds: 500
-  - service: switch.turn_on
+  - service: light.turn_on
+    continue_on_error: true
     target:
       entity_id:
-      - switch.light_5_mqtt
+      - light.0xb40ecfd02b260000
   - delay:
       hours: 0
       minutes: 0
       seconds: 0
       milliseconds: 500
-  - service: switch.turn_on
+  - service: light.turn_on
+    continue_on_error: true
     target:
       entity_id:
-      - switch.light_4_mqtt
+      - light.0xb40ecfd099210000
   - delay:
       hours: 0
       minutes: 0
       seconds: 0
       milliseconds: 500
-  - service: switch.turn_on
+  - service: light.turn_on
+    continue_on_error: true
     target:
       entity_id:
-      - switch.light_3_mqtt
+      - light.0xb40ecfd0331f0000
   - delay:
       hours: 0
       minutes: 0
       seconds: 0
       milliseconds: 500
-  - service: switch.turn_on
+  - service: light.turn_on
+    continue_on_error: true
     target:
       entity_id:
-      - switch.light_2_mqtt
+      - light.gu10_pasillo
   - delay:
       hours: 0
       minutes: 0
       seconds: 0
       milliseconds: 500
-  - service: switch.turn_on
+  - service: light.turn_on
+    continue_on_error: true
     target:
       entity_id:
-      - switch.light_1_mqtt
+      - light.0xb40ecfd17abb0000
   - service: select.select_option
     target:
       entity_id: select.tapo_camera_2f13_move_to_preset
@@ -204,9 +211,10 @@
       - condition: state
         entity_id: binary_sensor.door_1_contact
         state: 'off'
-      - service: switch.turn_off
+      - service: light.turn_off
+        continue_on_error: true
         target:
-          entity_id: switch.light
+          entity_id: light.luz_pasillo
       - service: select.select_option
         target:
           entity_id: select.tapo_camera_2f13_move_to_preset
@@ -237,13 +245,14 @@
   - condition: not
     conditions:
     - condition: state
-      entity_id: switch.light
+      entity_id: light.luz_pasillo
       state: 'on'
   actions:
   - target:
       entity_id:
-      - switch.light_1_mqtt
-    action: switch.turn_on
+      - light.0xb40ecfd17abb0000
+    action: light.turn_on
+    continue_on_error: true
     data: {}
   - delay:
       hours: 0
@@ -252,8 +261,9 @@
       milliseconds: 500
   - target:
       entity_id:
-      - switch.light_2_mqtt
-    action: switch.turn_on
+      - light.gu10_pasillo
+    action: light.turn_on
+    continue_on_error: true
     data: {}
   - delay:
       hours: 0
@@ -262,8 +272,9 @@
       milliseconds: 500
   - target:
       entity_id:
-      - switch.light_7_mqtt
-    action: switch.turn_on
+      - light.0xb40ecfd0362b0000
+    action: light.turn_on
+    continue_on_error: true
     data: {}
   - delay: 00:01:30
   - condition: not
@@ -272,8 +283,9 @@
       entity_id: binary_sensor.door_1_contact
       state: 'on'
   - target:
-      entity_id: switch.light
-    action: switch.turn_off
+      entity_id: light.luz_pasillo
+    action: light.turn_off
+    continue_on_error: true
     data: {}
   - target:
       entity_id: select.tapo_camera_2f13_move_to_preset
@@ -312,8 +324,9 @@
          and states('binary_sensor.presence_carolmontaes') == 'off' }}
   actions:
   - target:
-      entity_id: switch.light
-    action: switch.turn_off
+      entity_id: light.luz_pasillo
+    action: light.turn_off
+    continue_on_error: true
     data: {}
   - entity_id:
     - switch.smart_plug_1909122087239425186448e1e9039bc1_outlet
@@ -501,9 +514,10 @@
     payload: double
   condition: []
   action:
-  - service: switch.turn_off
+  - service: light.turn_off
+    continue_on_error: true
     target:
-      entity_id: switch.light
+      entity_id: light.luz_pasillo
   - service: switch.turn_off
     target:
       entity_id:
