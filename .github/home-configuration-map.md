@@ -30,8 +30,9 @@ defines these configuration-owned capabilities:
 - Recorder, history, logbook, API, and Assist pipeline support are enabled.
 - A snapshot-retention shell command removes old alarm snapshots.
 - `script.anunciar` speaks a message with the Gemini TTS engine on the Cast
-  speakers (`donde`: `salon`, `dormitorio`, `despacho` or `todos`, default
-  `todos`; an unknown room logs a warning and speaks nothing). It is exposed
+  speakers (`donde`: `dormitorio`, `despacho` or `todos` = both, default
+  `todos`; an unknown room, including `salon`, logs a warning and speaks
+  nothing, because the salon Cast device is the TV's Chromecast). It is exposed
   to Assist, and every spoken alert goes through it.
 - A trigger-based template sensor, `Previsión del tiempo`, summarizes today's
   and tomorrow's daily forecast from `weather.casa` every 30 minutes.
