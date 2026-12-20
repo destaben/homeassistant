@@ -7,18 +7,19 @@ from typing import Any
 
 import probatio  # Home Assistant's schema library (voluptuous is an alias of it)
 
+from homeassistant.components import bluetooth
 from homeassistant.components.light import PLATFORM_SCHEMA as LIGHT_PLATFORM_SCHEMA
 from homeassistant.components.light import ColorMode, LightEntity
 from homeassistant.const import CONF_DEVICES, CONF_MAC, CONF_NAME, STATE_ON
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
 
-from .codec import CMD_DP_SET, MAX_SEQUENCE, onoff_payload, parse_mac
-from .controller import ADVERTISE_SECONDS, BeaconController, Device
+from .codec import CMD_DP_SET, COMPANY_ID, MAX_SEQUENCE, onoff_payload, parse_mac
+from .controller import ADVERTISE_SECONDS, BeaconController, Device, SnReplyWatcher
 from .mgmt import ControlSocket, adapter_index, add_advertising
 from .seqstore import SeqStore
 from .validation import check_adapter, check_local_key, check_mac
@@ -112,12 +113,40 @@ class TuyaBeaconP1Light(LightEntity, RestoreEntity):
         self._attr_name = device.name
         self._attr_unique_id = f"{DOMAIN}_{device.mac.hex()}"
         self._attr_is_on = None
+        self._watcher = SnReplyWatcher(device)
 
     async def async_added_to_hass(self) -> None:
-        """Restore the last known state; nothing is sent at startup."""
+        """Restore the last known state and listen for the bulb's SnReply adverts.
+
+        Nothing is sent at startup.
+        """
         await super().async_added_to_hass()
         if (last := await self.async_get_last_state()) is not None:
             self._attr_is_on = last.state == STATE_ON
+        self.async_on_remove(
+            bluetooth.async_register_callback(
+                self.hass,
+                self._async_on_advert,
+                bluetooth.BluetoothCallbackMatcher(address=self._device.mac.hex(":").upper(), connectable=False),
+                bluetooth.BluetoothScanningMode.PASSIVE,
+            )
+        )
+
+    @callback
+    def _async_on_advert(
+        self, service_info: bluetooth.BluetoothServiceInfoBleak, change: bluetooth.BluetoothChange
+    ) -> None:
+        """A rejected command comes back as an SnReply: resync and resend it once."""
+        payload = service_info.manufacturer_data.get(COMPANY_ID)
+        if payload is None or (accepted := self._watcher.feed(payload)) is None:
+            return
+        self.hass.async_create_task(self._async_resync(accepted), eager_start=False)
+
+    async def _async_resync(self, accepted: int) -> None:
+        try:
+            await self.hass.async_add_executor_job(self._controller.handle_sn_reply, self._device, accepted)
+        except Exception as err:  # radio, kernel or sequence-store failure
+            _LOGGER.error("Could not resync %s: %s", self._device.name, err)
 
     async def _async_switch(self, on: bool) -> None:
         try:

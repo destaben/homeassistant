@@ -12,7 +12,8 @@ Smart Life stays installed only to pair new bulbs and obtain their key. Home Ass
 
 - One `light` entity per configured bulb, **on/off only** (colour, brightness and modes are not implemented yet).
 - **No feedback**: the bulb does not acknowledge commands, so the entity has `assumed_state: true` and shows the last
-  command sent. A wall switch or power cut makes the shown state wrong until the next command.
+  command sent. The only thing read back is the bulb's SnReply, used to resync after a power loss. A wall switch or
+  power cut makes the shown state wrong until the next command.
 - The last state is restored after a restart. Nothing is sent at startup.
 
 ## Protocol Summary
@@ -46,8 +47,14 @@ ahead of it (a jump of about 15 million was ignored; about 110 ahead was accepte
   can only move the counter forward.
 - **After restoring a Home Assistant backup** the file goes back in time. Raise `initial_sequence` by about 50 and
   restart.
-- **If the bulb stops obeying** (for example after using Smart Life, whose own counter moves the bulb forward), raise
-  `initial_sequence` in steps of 20 and restart until it responds. Write down the value that worked.
+- **After a power loss the bulb raises the lowest number it accepts** (for example to 40001), so it rejects the next
+  command. It answers with an encrypted *SnReply* advert (`cmd 04`, first data byte `00`) carrying the number it last
+  accepted. The integration listens to the bulb through Home Assistant's Bluetooth scanner, checks the advert with the
+  key, moves the counter past that number (forward only) and resends the rejected command once, only if its own
+  sequence was below that number (an SnReply can also answer a Smart Life command, which must not be overridden). The first command
+  after a power cut therefore arrives about 5 seconds late; the log shows a warning with the new sequence.
+- **If the bulb still stops obeying** (no SnReply seen, for example because the scanner missed it), raise
+  `initial_sequence` above the bulb's counter and restart. Write down the value that worked.
 - If the file is corrupt the integration refuses to send instead of guessing: the service call fails with an error
   (shown in the UI) and the reason is logged. Stop Home Assistant,
   delete the file, raise `initial_sequence` by about 50 (it is usually behind the bulb's counter, and the bulb ignores
@@ -95,6 +102,9 @@ container.
 2. Turning it off and on from the UI switches the bulb, and the sequence file grows by exactly 2.
 3. Bluetooth sensors (for example the Bluetti) keep updating during and after the commands.
 4. After the host's nightly reboot the state is restored and one command still works.
+5. Resync: cut the bulb's power once at the wall (a single off/on; repeated cycles factory-reset Zigbee bulbs on the
+   same circuit), wait for it to come back, send one command. It takes effect about 5 seconds later and the log shows
+   the "resynced above … and resent" warning.
 
 Run the unit tests with `python -m unittest discover -s tests -t .` (CI runs them on every pull request that touches
 the integration).
@@ -114,8 +124,8 @@ the integration).
 
 Work mode (DP 2), brightness (DP 3), colour temperature and colour (DP 11) are not verified for this product. Capture
 Smart Life commands with `btmon` while changing one setting at a time, decrypt them offline, and map the payload
-(`[dp][type][length][value]`, at most 9 bytes). Using the app moves the bulb's counter forward, so raise
-`initial_sequence` afterwards.
+(`[dp][type][length][value]`, at most 9 bytes). Using the app moves the bulb's counter forward; the next
+Home Assistant command is then rejected once and resynced automatically.
 
 ## Rollback
 
