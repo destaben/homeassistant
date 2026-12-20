@@ -9,6 +9,7 @@ The Git repository restores the tracked Compose, Home Assistant, Mosquitto, and 
 - Home Assistant runtime state needed by the deployment, including integration and entity registries, custom integrations, frontend resources, and media required by automations.
 - Zigbee2MQTT data, including its configuration, coordinator backup, network key, and state.
 - Home Assistant secrets and Mosquitto password material.
+- Matter Hub data (`matter-hub/data`: bridge config and Matter fabric keys) and its `matter-hub/.env` (token of the non-admin HA user `matter-hub` and the web UI login). Without the data directory, the bridge must be paired again in Google Home.
 - The version, source, and setup record for locally installed HACS integrations, including Browser Mod.
 
 Never store these backup contents or credential values in Git. Keep encrypted off-host copies and record their location, owner, retention period, and last successful restore test outside this repository.

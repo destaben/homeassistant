@@ -53,3 +53,5 @@ __pycache__/
 *.backup
 *.tmp
 .ha_run.lock
+# Matter Hub runtime data and credentials (HA token, web UI login, Matter fabric keys)
+matter-hub/

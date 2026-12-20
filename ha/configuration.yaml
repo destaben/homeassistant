@@ -266,7 +266,7 @@ mqtt:
       retain: true
 
 template:
-  # Daily forecast summary for Assist and the morning brief (homelab-infra#51, F3).
+  # Daily forecast summary for Assist (homelab-infra#51, F3).
   - triggers:
       - trigger: time_pattern
         minutes: "/30"
