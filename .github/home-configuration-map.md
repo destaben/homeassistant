@@ -40,6 +40,10 @@ defines these configuration-owned capabilities:
   (scene description to both phones while the alarm is on, never identity)
   and `ender.ai_failure_watch` (printer webcam check every 10 minutes while
   printing, notification only). Spoken summaries are on demand only.
+- `ha.weekly_ai_audit` runs on Sundays at 11:00: a read-only health check
+  (devices with entities unavailable for more than an hour, batteries below
+  25 %, pending updates, last backup, Zigbee bridge, unavailable automations)
+  summarised by Gemini into a persistent notification and a silent iPhone push.
 
 [`ha/scenes.yaml`](../ha/scenes.yaml) is currently empty. Do not propose scene
 changes as though a configured scene catalog exists.
