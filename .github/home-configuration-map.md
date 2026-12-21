@@ -29,9 +29,6 @@ defines these configuration-owned capabilities:
 - One light group, `Luz pasillo` (`light.luz_pasillo`), controls the whole
   hallway: six Zigbee2MQTT-discovered bulbs and the `GU10 pasillo` Bluetooth
   bulb. It is on when any member is on.
-- A template switch keeps the `switch.light` entity id as a bridge for the
-  floor-plan dashboard: it mirrors and drives `light.luz_pasillo`. Do not use it
-  in new automations; it goes away once the floor plan targets the group.
 - One `tuya_beacon_p1` light, `GU10 pasillo`, drives the hallway's Tuya Bluetooth
   beacon bulb with one-way adverts from `hci0` (repository integration in
   `ha/custom_components/tuya_beacon_p1/`, runbook
