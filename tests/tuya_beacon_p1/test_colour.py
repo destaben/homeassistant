@@ -29,7 +29,18 @@ class MappingTest(unittest.TestCase):
         self.assertEqual(codec.kelvin_to_temp(2700, 2700, 6500), 0)
         self.assertEqual(codec.kelvin_to_temp(6500, 2700, 6500), 1000)
         self.assertEqual(codec.kelvin_to_temp(9000, 2700, 6500), 1000)
-        self.assertEqual(codec.kelvin_to_temp(4600, 2700, 6500), 500)
+        self.assertEqual(codec.kelvin_to_temp(1500, 2700, 6500), 0)
+
+    def test_kelvin_is_linear_in_mireds_between_the_ends(self):
+        # halfway between 370.4 and 153.8 mireds is 262.1 mireds = 3815 K (halfway in kelvin would be 4600 K)
+        self.assertEqual(codec.kelvin_to_temp(3815, 2700, 6500), 500)
+        self.assertLess(codec.kelvin_to_temp(4600, 2700, 6500), 1000)
+        self.assertGreater(codec.kelvin_to_temp(4600, 2700, 6500), 500)
+
+    def test_kelvin_follows_a_custom_white_range(self):
+        self.assertEqual(codec.kelvin_to_temp(2000, 2000, 7000), 0)
+        self.assertEqual(codec.kelvin_to_temp(7000, 2000, 7000), 1000)
+        self.assertEqual(codec.kelvin_to_temp(2700, 2000, 7000), 363)   # (500 - 370.4) / (500 - 142.9) mireds
 
     def test_brightness_255_scale_to_device_scales(self):
         self.assertEqual(codec.brightness_to_percent(255), 100)
