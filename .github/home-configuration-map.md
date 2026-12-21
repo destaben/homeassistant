@@ -158,6 +158,11 @@ Source: [`ha/configuration.yaml`](../ha/configuration.yaml) and
 - Recent public activity is shifted through five helpers after a configured
   Meshtastic event passes channel, sender-availability, and non-empty-message
   checks. Stored messages are length-limited and sanitized into JSON.
+- Each channel's latest message goes to a `meshtastic_last_*` helper, read by
+  the `Meshtastic Last *` template sensors: Bots and Test from the
+  `meshtastic_message_log` event, MediumFast, Iberia and Zaragoza from the
+  `meshtastic_api_packet` event (channel indexes 0, 1 and 4), which also
+  stores the hop counts exposed as `hop_start` and `hop_limit`.
 - The broadcast event delegates to a dedicated queued script. That script
   accepts a non-empty message of up to 240 characters, uses the configured
   channel, and requests no acknowledgement.
