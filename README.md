@@ -9,8 +9,8 @@ The tracked [Compose file](docker-compose.yaml) defines these services:
 | Service | Image | Configured ports / networking |
 |---|---|---|
 | Home Assistant | `ghcr.io/home-assistant/home-assistant:2026.12.2` | Host network mode |
-| Zigbee2MQTT | `koenkk/zigbee2mqtt:2.8.0` | Host port `8082` maps to container port `8080` |
-| Mosquitto | `eclipse-mosquitto:2.0.18` (pinned by digest) | Host port `1883`; bridge network |
+| Zigbee2MQTT | `koenkk/zigbee2mqtt:2.8.0` | Frontend on `127.0.0.1:8082` only (container port `8080`, no login); use an SSH tunnel |
+| Mosquitto | `eclipse-mosquitto:2.0.18` (pinned by digest) | Port `1883` on loopback only (`127.0.0.1`, `::1`); bridge network |
 | Matter Hub | `ghcr.io/riddix/home-assistant-matter-hub:2.1.1` (digest-pinned) | Host network mode; web UI `8482` (login required), Matter bridge `5540` |
 | ESPHome | `ghcr.io/esphome/esphome:2026.9.1` | Host network mode; dashboard on port `6052`, login from `ESPHOME_USERNAME` and `ESPHOME_PASSWORD` in the untracked `.env` |
 

@@ -20,7 +20,7 @@ Never store these backup contents or credential values in Git. Keep encrypted of
 
 Before restoring, verify the replacement host has Docker Engine and Docker Compose, the correct timezone, and access to the required network.
 
-Check the device paths in [docker-compose.yaml](../docker-compose.yaml) before starting services. The tracked configuration references `/dev/ttyUSB0`, a specific Zigbee USB adapter path under `/dev/serial/by-id/`, `/run/dbus`, and `/run/udev`. Replacement hardware may use different paths.
+Check the device paths in [docker-compose.yaml](../docker-compose.yaml) before starting services. The tracked configuration references a specific Zigbee USB adapter path under `/dev/serial/by-id/` (Zigbee2MQTT only; Home Assistant gets no USB device), `/run/dbus`, and `/run/udev`. Replacement hardware may use different paths.
 
 Do not run a restore host against the production Zigbee coordinator or network until the recovery plan explicitly calls for cutover. Two active services using the same coordinator or Zigbee network can cause data loss or device instability.
 
@@ -67,7 +67,7 @@ separate deployment directory or copy only the Compose file into one.
 The tracked configuration intentionally leaves these decisions pending a live verification. Record the approved outcome and test it after recovery:
 
 - The ESPHome dashboard (port `6052`) is reachable on the whole LAN over plain HTTP with a login (accepted 2026-12-20: no root on the host for a firewall rule, as for Home Assistant `8123` and Zigbee2MQTT `8082`). Revisit it if it ever needs to be reachable from outside the LAN.
-- Restrict Mosquitto and Zigbee2MQTT port bindings only after identifying every required LAN client and administration path.
+- Mosquitto and the Zigbee2MQTT frontend listen on loopback only (decided 2026-12-22): 30 days of broker logs showed no MQTT client except Home Assistant and Zigbee2MQTT, and the frontend has no login. Open the frontend through `ssh -L 8082:127.0.0.1:8082 <host>`. Before binding either to the LAN again, add the new client's credentials (MQTT) or set `frontend.auth_token` (Zigbee2MQTT).
 - Verify whether Home Assistant still needs host networking, `NET_ADMIN`, `NET_RAW`, and an unconfined AppArmor profile before removing any of them. `NET_ADMIN` is required by `tuya_beacon_p1` to send its Bluetooth adverts (see [tuya-beacon-p1.md](tuya-beacon-p1.md)).
 - Confirm the intended alarm policy for presence-based disarming and manual overrides. The nighttime routine fails closed when a monitored door or window is open or unavailable.
 - Verify the configured TTS provider and both speaker entities with a live announcement test. The provider and integration setup are runtime state, not tracked YAML.
