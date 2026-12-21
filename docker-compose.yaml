@@ -24,7 +24,7 @@ services:
         - ./zigbee2mqtt:/app/data
         - /run/udev:/run/udev:ro
     ports:
-        # Loopback only: the frontend has no login and controls every Zigbee device. Reach it with
+        # Loopback only: no frontend.auth_token is set and the frontend controls every Zigbee device. Reach it with
         # `ssh -L 8082:127.0.0.1:8082 <host>`; set frontend.auth_token in its configuration before widening this.
         - "127.0.0.1:8082:8080"
     environment:

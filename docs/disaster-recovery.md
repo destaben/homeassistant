@@ -49,7 +49,7 @@ Do not run a restore host against the production Zigbee coordinator or network u
 
 Verify these outcomes in the restored environment before treating it as ready:
 
-- Mosquitto rejects anonymous access and Home Assistant and Zigbee2MQTT connect with their restored credentials.
+- Mosquitto rejects anonymous access and Home Assistant and Zigbee2MQTT connect with their restored credentials. From another LAN host, ports `1883` and `8082` are closed (both bind to loopback only).
 - The ESPHome dashboard on port `6052` asks for the login from `.env`, and a device accepts an OTA update from it with the restored keys.
 - The Zigbee coordinator is detected at the verified path and expected devices are available.
 - Home Assistant resolves the entities referenced by the dashboard, automations, scripts, and TTS announcements.
@@ -66,8 +66,8 @@ separate deployment directory or copy only the Compose file into one.
 
 The tracked configuration intentionally leaves these decisions pending a live verification. Record the approved outcome and test it after recovery:
 
-- The ESPHome dashboard (port `6052`) is reachable on the whole LAN over plain HTTP with a login (accepted 2026-12-20: no root on the host for a firewall rule, as for Home Assistant `8123` and Zigbee2MQTT `8082`). Revisit it if it ever needs to be reachable from outside the LAN.
-- Mosquitto and the Zigbee2MQTT frontend listen on loopback only (decided 2026-12-22): 30 days of broker logs showed no MQTT client except Home Assistant and Zigbee2MQTT, and the frontend has no login. Open the frontend through `ssh -L 8082:127.0.0.1:8082 <host>`. Before binding either to the LAN again, add the new client's credentials (MQTT) or set `frontend.auth_token` (Zigbee2MQTT).
+- The ESPHome dashboard (port `6052`) is reachable on the whole LAN over plain HTTP with a login (accepted 2026-12-20: no root on the host for a firewall rule, as for Home Assistant `8123`). Revisit it if it ever needs to be reachable from outside the LAN.
+- Mosquitto and the Zigbee2MQTT frontend listen on loopback only (decided 2026-12-21): 30 days of broker logs showed no MQTT client except Home Assistant and Zigbee2MQTT, and the frontend has no `frontend.auth_token` set (live check, 2026-12-21). Open the frontend through `ssh -L 8082:127.0.0.1:8082 <host>`. Before binding either to the LAN again, add the new client's credentials (MQTT) or set `frontend.auth_token` (Zigbee2MQTT).
 - Verify whether Home Assistant still needs host networking, `NET_ADMIN`, `NET_RAW`, and an unconfined AppArmor profile before removing any of them. `NET_ADMIN` is required by `tuya_beacon_p1` to send its Bluetooth adverts (see [tuya-beacon-p1.md](tuya-beacon-p1.md)).
 - Confirm the intended alarm policy for presence-based disarming and manual overrides. The nighttime routine fails closed when a monitored door or window is open or unavailable.
 - Verify the configured TTS provider and both speaker entities with a live announcement test. The provider and integration setup are runtime state, not tracked YAML.
