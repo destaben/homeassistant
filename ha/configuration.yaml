@@ -1,7 +1,4 @@
 homeassistant:
-  # camera.snapshot may only write to allowed folders; the cat check uses a scratch file there.
-  allowlist_external_dirs:
-    - /config/faceid_tmp
   customize:
     sensor.meshtastic_d3st_2661074868_stats_nodes_online:
       state_class: measurement
@@ -22,6 +19,9 @@ homeassistant:
     sensor.d3st_tasa_tx:
       state_class: measurement
       unit_of_measurement: "/min"
+  # camera.snapshot may only write to allowed folders; the cat check uses a scratch file there.
+  allowlist_external_dirs:
+    - /config/faceid_tmp
 
 lovelace:
   dashboards:
