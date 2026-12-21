@@ -162,3 +162,41 @@ class AdvanceTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BatchResyncTest(unittest.TestCase):
+    """A change sent as several adverts (switch on, then a colour) is resent whole after a power cut."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.store = SeqStore(os.path.join(self._tmp.name, "seq.json"))
+        self.sent, self.slept = [], []
+        self.clock = FakeClock()
+        self.controller = BeaconController(self.store, self.sent.append, clock=self.clock, sleep=self.slept.append)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def payload(self, frame):
+        return codec.xxtea_decrypt(frame[15:], KEY)[5:]
+
+    def test_resends_every_rejected_frame_in_order_with_gaps(self):
+        on, colour = codec.onoff_payload(True), codec.hsv_payload(0, 100, 100)
+        self.controller.send(DEVICE, 7, on)
+        self.clock.now += 1
+        self.controller.send(DEVICE, 7, colour)
+        self.clock.now += 4
+        self.assertIsNotNone(self.controller.handle_sn_reply(DEVICE, 40001))
+        self.assertEqual(len(self.sent), 4)
+        self.assertTrue(self.payload(self.sent[2]).startswith(on))
+        self.assertTrue(self.payload(self.sent[3]).startswith(colour))
+        self.assertEqual(len(self.slept), 1)   # a gap between the two resent adverts
+
+    def test_frames_older_than_the_window_are_not_resent(self):
+        self.controller.send(DEVICE, 7, codec.onoff_payload(True))
+        self.clock.now += RESYNC_WINDOW_SECONDS + 1
+        self.controller.send(DEVICE, 7, codec.hsv_payload(0, 100, 100))
+        self.clock.now += 1
+        self.controller.handle_sn_reply(DEVICE, 40001)
+        self.assertEqual(len(self.sent), 3)
+        self.assertTrue(self.payload(self.sent[2]).startswith(codec.hsv_payload(0, 100, 100)))

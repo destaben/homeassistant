@@ -11,7 +11,12 @@ Smart Life stays installed only to pair new bulbs and obtain their key. Home Ass
 ## What It Does
 
 - One `light` entity per configured bulb with on/off, colour (`hs`), white (`color_temp`, 2700-6500 K) and brightness.
-  A change that needs several DPs (switching on, then a colour) is sent as one advert per DP, 1 second apart.
+  A change that needs several DPs (switching on, then a colour) is sent as one advert per DP. Each advert is queued
+  for 3 seconds but the next one replaces it: one second on air is enough for a single bulb, so every frame to a bulb
+  waits until 1 second after the previous one (also across calls, which never interleave). The 3-second rule in the
+  setup notes is about different bulbs sharing one advertising instance.
+- After a power cut, every rejected advert of the last 10 seconds is resent in order once the bulb's SnReply arrives,
+  so a multi-DP change is not left half applied.
 - **No feedback**: the bulb does not acknowledge commands, so the entity has `assumed_state: true` and shows the last
   command sent. The only thing read back is the bulb's SnReply, used to resync after a power loss. A wall switch or
   power cut makes the shown state wrong until the next command.

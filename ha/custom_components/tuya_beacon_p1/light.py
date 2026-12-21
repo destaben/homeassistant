@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
+from dataclasses import replace
 from typing import Any
 
 import probatio  # Home Assistant's schema library (voluptuous is an alias of it)
@@ -25,21 +27,10 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
 
-from .codec import (
-    CMD_DP_SET,
-    COMPANY_ID,
-    MAX_SEQUENCE,
-    bright_payload,
-    brightness_to_percent,
-    brightness_to_permille,
-    hsv_payload,
-    kelvin_to_temp,
-    onoff_payload,
-    parse_mac,
-    temp_payload,
-)
+from .codec import CMD_DP_SET, COMPANY_ID, MAX_SEQUENCE, onoff_payload, parse_mac
 from .controller import ADVERTISE_SECONDS, BeaconController, Device, SnReplyWatcher
 from .mgmt import ControlSocket, adapter_index, add_advertising
+from .planner import COLD_K, WARM_K, LightState, plan_turn_on
 from .seqstore import SeqStore
 from .validation import check_adapter, check_local_key, check_mac
 
@@ -51,9 +42,9 @@ CONF_INSTANCE = "instance"
 CONF_LOCAL_KEY = "local_key"
 CONF_INITIAL_SEQUENCE = "initial_sequence"
 SEQ_FILE = "tuya_beacon_p1.seq.json"
-# A new advert replaces the previous one on the same instance: leave the bulb time to catch each frame.
+# A new advert replaces the previous one on the same instance. One second on air is enough for one bulb to catch
+# a frame, so every frame to a bulb waits until this long after the previous one, across calls too.
 FRAME_GAP_SECONDS = 1.0
-WARM_K, COLD_K = 2700, 6500
 
 
 def _wrap(check):
@@ -141,6 +132,8 @@ class TuyaBeaconP1Light(LightEntity, RestoreEntity):
         self._attr_hs_color = (0.0, 0.0)
         self._attr_color_temp_kelvin = WARM_K
         self._watcher = SnReplyWatcher(device)
+        self._send_lock = asyncio.Lock()   # one change at a time: frames of two calls never interleave
+        self._last_frame = 0.0
 
     async def async_added_to_hass(self) -> None:
         """Restore the last known state and listen for the bulb's SnReply adverts.
@@ -184,42 +177,50 @@ class TuyaBeaconP1Light(LightEntity, RestoreEntity):
         except Exception as err:  # radio, kernel or sequence-store failure
             _LOGGER.error("Could not resync %s: %s", self._device.name, err)
 
-    async def _async_send(self, payloads: list[bytes]) -> None:
-        """Send DP payloads one advert at a time, FRAME_GAP_SECONDS apart."""
-        for i, payload in enumerate(payloads):
-            if i:
-                await asyncio.sleep(FRAME_GAP_SECONDS)
+    def _state(self) -> LightState:
+        return LightState(
+            bool(self._attr_is_on),
+            int(self._attr_brightness or 255),
+            str(self._attr_color_mode),
+            tuple(self._attr_hs_color or (0.0, 0.0)),
+            int(self._attr_color_temp_kelvin or WARM_K),
+        )
+
+    def _apply(self, state: LightState) -> None:
+        self._attr_is_on = state.is_on
+        self._attr_brightness = state.brightness
+        self._attr_color_mode = ColorMode.HS if state.color_mode == "hs" else ColorMode.COLOR_TEMP
+        self._attr_hs_color = state.hs_color
+        self._attr_color_temp_kelvin = state.color_temp_kelvin
+
+    async def _async_send(self, plan: list[tuple[bytes, LightState]]) -> None:
+        """Send each payload as its own advert, FRAME_GAP_SECONDS after the previous frame to this bulb.
+
+        The entity takes each frame's state once that frame is sent, so a call cancelled halfway (a light show
+        stopping) or a failing frame leaves it showing what the bulb really got.
+        """
+        async with self._send_lock:
             try:
-                await self.hass.async_add_executor_job(self._controller.send, self._device, CMD_DP_SET, payload)
-            except Exception as err:  # radio, kernel or sequence-store failure
-                _LOGGER.error("Could not send command to %s: %s", self._device.name, err)
-                raise HomeAssistantError(f"Could not send command to {self._device.name}: {err}") from err
+                for payload, state in plan:
+                    wait = self._last_frame + FRAME_GAP_SECONDS - time.monotonic()
+                    if wait > 0:
+                        await asyncio.sleep(wait)
+                    try:
+                        await self.hass.async_add_executor_job(
+                            self._controller.send, self._device, CMD_DP_SET, payload
+                        )
+                    except Exception as err:  # radio, kernel or sequence-store failure
+                        _LOGGER.error("Could not send command to %s: %s", self._device.name, err)
+                        raise HomeAssistantError(f"Could not send command to {self._device.name}: {err}") from err
+                    self._last_frame = time.monotonic()
+                    self._apply(state)
+            finally:
+                self.async_write_ha_state()
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        payloads = [] if self._attr_is_on else [onoff_payload(True)]
-        brightness = kwargs.get(ATTR_BRIGHTNESS, self._attr_brightness or 255)
-        if ATTR_HS_COLOR in kwargs:
-            self._attr_color_mode = ColorMode.HS
-            self._attr_hs_color = tuple(kwargs[ATTR_HS_COLOR])
-            payloads.append(hsv_payload(*self._attr_hs_color, brightness_to_percent(brightness)))
-        elif ATTR_COLOR_TEMP_KELVIN in kwargs:
-            self._attr_color_mode = ColorMode.COLOR_TEMP
-            self._attr_color_temp_kelvin = int(kwargs[ATTR_COLOR_TEMP_KELVIN])
-            payloads.append(temp_payload(kelvin_to_temp(self._attr_color_temp_kelvin, WARM_K, COLD_K)))
-            payloads.append(bright_payload(brightness_to_permille(brightness)))
-        elif ATTR_BRIGHTNESS in kwargs:
-            if self._attr_color_mode == ColorMode.HS:
-                payloads.append(hsv_payload(*self._attr_hs_color, brightness_to_percent(brightness)))
-            else:
-                payloads.append(bright_payload(brightness_to_permille(brightness)))
-        if not payloads:   # already on, nothing to change: repeat the switch (the bulb may have missed it)
-            payloads = [onoff_payload(True)]
-        await self._async_send(payloads)
-        self._attr_is_on = True
-        self._attr_brightness = brightness
-        self.async_write_ha_state()
+        keys = {k: kwargs[k] for k in (ATTR_BRIGHTNESS, ATTR_HS_COLOR, ATTR_COLOR_TEMP_KELVIN) if k in kwargs}
+        plan, _ = plan_turn_on(self._state(), keys)
+        await self._async_send(plan)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self._async_send([onoff_payload(False)])
-        self._attr_is_on = False
-        self.async_write_ha_state()
+        await self._async_send([(onoff_payload(False), replace(self._state(), is_on=False))])

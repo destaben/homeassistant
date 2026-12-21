@@ -3,7 +3,8 @@
 A bulb that loses power raises the lowest sequence number it accepts. It then ignores our
 commands and answers with an SnReply advert carrying the number it last accepted, which is
 how the Smart Life app resyncs. SnReplyWatcher spots those adverts; the controller moves the
-counter past that number and resends the rejected command once.
+counter past that number and resends the rejected commands of the last few seconds once, in order
+(a change can take several adverts: switch on, then a colour).
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from .codec import build_frame, parse_device_advert, sn_reply_floor
 _LOGGER = logging.getLogger(__name__)
 
 ADVERTISE_SECONDS = 3
+RESEND_GAP_SECONDS = 1.0   # a new advert replaces the previous one: leave the bulb time to catch each
 RESYNC_WINDOW_SECONDS = 10.0  # the SnReply arrives ~4 s after a rejected command
 
 
@@ -56,12 +58,14 @@ class BeaconController:
         store,
         advertise: Callable[[bytes], None],
         clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self._store = store
         self._advertise = advertise
         self._clock = clock
+        self._sleep = sleep
         self._lock = threading.RLock()
-        self._last: dict[str, _LastCommand] = {}
+        self._recent: dict[str, list[_LastCommand]] = {}
 
     def _send(self, device: Device, cmd: int, payload: bytes) -> int:
         seq = self._store.reserve(device.device_id, device.initial_sequence)
@@ -72,34 +76,40 @@ class BeaconController:
         """Send one command; return the sequence number used. Blocking (run in an executor)."""
         with self._lock:
             seq = self._send(device, cmd, payload)
-            self._last[device.device_id] = _LastCommand(cmd, payload, seq, self._clock())
+            now = self._clock()
+            recent = [c for c in self._recent.get(device.device_id, []) if now - c.sent_at <= RESYNC_WINDOW_SECONDS]
+            recent.append(_LastCommand(cmd, payload, seq, now))
+            self._recent[device.device_id] = recent
         _LOGGER.debug("Sent P1 cmd 0x%02x to %s with sequence %d", cmd, device.name, seq)
         return seq
 
     def handle_sn_reply(self, device: Device, accepted: int) -> int | None:
-        """The bulb last accepted `accepted`: move past it and resend the last command once.
+        """The bulb last accepted `accepted`: move past it and resend the recent rejected commands once.
 
-        The command is resent only if it was rejected (its sequence is below `accepted`):
-        an SnReply can also answer someone else's command, for example the Smart Life app's,
-        and resending ours then would override a newer intent. Returns the sequence number of
-        the resent command, or None. Blocking (run in an executor).
+        A command is resent only if it was rejected (its sequence is below `accepted`): an SnReply
+        can also answer someone else's command, for example the Smart Life app's, and resending ours
+        then would override a newer intent. Commands older than RESYNC_WINDOW_SECONDS are dropped.
+        Returns the sequence number of the last resent command, or None. Blocking (run in an executor).
         """
         with self._lock:
             nxt = self._store.advance(device.device_id, accepted + 1)
-            last = self._last.get(device.device_id)
-            if (
-                last is None
-                or last.resent
-                or last.seq >= accepted
-                or self._clock() - last.sent_at > RESYNC_WINDOW_SECONDS
-            ):
+            now = self._clock()
+            todo = [
+                c for c in self._recent.get(device.device_id, [])
+                if not c.resent and c.seq < accepted and now - c.sent_at <= RESYNC_WINDOW_SECONDS
+            ]
+            if not todo:
                 _LOGGER.info("%s asked for sequence above %d; counter now %d", device.name, accepted, nxt)
                 return None
-            last.resent = True
-            seq = self._send(device, last.cmd, last.payload)
+            seq = None
+            for i, cmd in enumerate(todo):
+                if i:
+                    self._sleep(RESEND_GAP_SECONDS)
+                cmd.resent = True
+                seq = self._send(device, cmd.cmd, cmd.payload)
         _LOGGER.warning(
-            "%s rejected a command after a power loss; resynced above %d and resent it with sequence %d",
-            device.name, accepted, seq,
+            "%s rejected %d command(s) after a power loss; resynced above %d and resent them (last sequence %d)",
+            device.name, len(todo), accepted, seq,
         )
         return seq
 
