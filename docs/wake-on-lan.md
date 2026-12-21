@@ -35,6 +35,14 @@ undefined `!secret` makes the whole configuration invalid). Give each adapter a 
 router so the ping state stays valid. A new reservation takes effect only after the Mac renews its DHCP
 lease or the cable is replugged; until then the ping state points at the wrong IP and reads off/unavailable.
 
+### ASUS laptop (`switch.asus_pc`)
+The "ASUS PC" switch wakes the laptop's built-in NIC with a magic packet and turns it off with
+`shell_command.asus_power`, which suspends it over SSH. The command (key path, user, address) lives in
+the `asus_power_cmd` secret: a restricted key in `/config/ssh` whose forced command on the ASUS only
+allows suspend or power-off. Its BIOS has no wake from power-off, so the command suspends. The ping
+state lags up to one poll, so a tap during a reboot can fail. Keys: `wol_asus_mac`, `wol_asus_host`,
+`asus_power_cmd`.
+
 ## Validation
 After filling `ha/secrets.yaml`, run Developer Tools → YAML → Check configuration, restart Home
 Assistant, then call `switch.turn_on` on each WoL entity while that laptop is asleep.

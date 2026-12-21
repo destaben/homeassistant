@@ -50,6 +50,26 @@ vacuum_clean_all_or_return:
     - action: vacuum.start
       target:
         entity_id: vacuum.xiaomi_robot_vacuum_x20
+ender_jog:
+  alias: Ender 3 - mover ejes X/Y
+  mode: single
+  fields:
+    axis:
+      required: true
+      selector:
+        select:
+          options: ["X", "Y"]
+    distance:
+      required: true
+      selector:
+        text:
+  sequence:
+  - condition: template
+    value_template: "{{ states('sensor.ender_3_v3_se_current_print_state') not in ['printing', 'paused'] }}"
+  - action: moonraker.send_gcode
+    data:
+      device_id: d5734b7955ce985cd51232c9e698873d
+      gcode: "G91\nG1 {{ axis }}{{ distance }} F3000\nG90"
 anunciar:
   alias: Anunciar por los altavoces
   description: >-
