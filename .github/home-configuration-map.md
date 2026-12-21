@@ -62,7 +62,8 @@ defines these configuration-owned capabilities:
   first and put back afterwards (the comment above the scripts lists the
   hallway bulb quirks they work around).
 - `input_boolean.alarm_silent_arm` mutes the spoken alarm enable/disable
-  announcements while the night routine arms the alarm.
+  announcements while the night routine arms the alarm and while
+  `night.disarm_alarm_when_phones_unplugged` silently disarms it in the morning.
 - Three automations use the Gemini AI Task entity: `alarm.person_described`
   (scene description to both phones while the alarm is on, never identity),
   `ender.ai_failure_watch` (printer webcam check every 10 minutes while
@@ -149,8 +150,9 @@ Source: [`ha/automations.yaml`](../ha/automations.yaml),
 - Daily cleaning uses the configured vacuum and purifier. The
   `vacuum_clean_all_or_return` script starts cleaning when idle or returns an
   active vacuum to base.
-- `vacuum.clean_after_occupancy` starts the vacuum when nobody is home after
-  long or frequent occupancy (6 h cooldown), `vacuum.error_notify` reports
+- `vacuum.clean_after_occupancy` starts the vacuum after long or frequent
+  occupancy once neither motion sensor detects anyone, between 09:00 and 22:00
+  (6 h cooldown; a person sitting still counts as absent), `vacuum.error_notify` reports
   vacuum errors, and `presence.restore_on_arrival` turns the heater plug back
   on at the first arrival inside its 07:30-23:00 schedule.
 - Low water and low battery conditions send configured mobile notifications.

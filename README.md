@@ -34,7 +34,7 @@ The Zigbee2MQTT data directory and live Home Assistant state are deployment data
 
 ## Dashboard Conventions
 
-The YAML dashboard ("Principal") uses one sections-based `Home` view organized by room; the separate "Casa" floor-plan dashboard lives in homelab-infra. Keep room controls compact and use familiar Material Design icons; presence and occupancy indicators use `mdi:motion-sensor` consistently. Controls that change a device state use a direct toggle only when the effect is clear, while sensors and navigation targets open their details with `more-info`.
+The YAML dashboard ("Principal" in the sidebar, titled `Home`) has one sections-based view organized by room; the separate "Casa" floor-plan dashboard lives in homelab-infra. Keep room controls compact and use familiar Material Design icons; presence and occupancy indicators use `mdi:motion-sensor` consistently. Controls that change a device state use a direct toggle only when the effect is clear, while sensors and navigation targets open their details with `more-info`.
 
 The vacuum tile (**Limpieza**) opens its details (`more-info`). The tracked `vacuum_clean_all_or_return` script (start a whole-home clean, or send an active vacuum back to its base) is not on the dashboard. Camera controls belong with their rooms: the `mdi:cctv` buttons open a Browser Mod popup with the stream on demand. Preserve these actions when changing the dashboard.
 
