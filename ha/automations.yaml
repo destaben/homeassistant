@@ -410,7 +410,7 @@
   - condition: template
     value_template: "{{ low_battery_devices | length > 0 }}"
   action:
-  - service: notify.mobile_app_davids_iphone
+  - service: notify.mobile_app_david_iphone
     data:
       title: Batería baja
       message: "Los siguientes dispositivos tienen menos del 5% de batería: {{ low_battery_devices }}"
@@ -572,17 +572,24 @@
   mode: single
 - id: e2e12d01517d49a19c36a7051ba61d71
   alias: low_level_water
+  description: >-
+    Notifies when the vacuum reports any water warning. The Dreame integration reports snake_case states
+    (no_warning, no_water_left, ...), never "Low", so the trigger matches every state except the normal ones.
   triggers:
   - entity_id:
     - sensor.xiaomi_robot_vacuum_x20_low_water_warning
-    to: Low
+    # not_to also keeps attribute-only updates from re-triggering
+    not_to:
+    - no_warning
+    - unknown
+    - unavailable
     trigger: state
   conditions: []
   actions:
-  - action: notify.mobile_app_davids_iphone
+  - action: notify.mobile_app_david_iphone
     data:
-      message: Nivel de agua bajo
-      title: Xiaomi Mop 2S
+      message: "Aviso de agua de la aspiradora: {{ trigger.to_state.state }}"
+      title: Aspiradora
   mode: single
 - id: '1728732831838'
   alias: Tag mesa_salon is scanned
@@ -706,7 +713,7 @@
             volume: 1.0
         notification_icon: mdi:alarm-light
         color: red
-    action: notify.mobile_app_davids_iphone
+    action: notify.mobile_app_david_iphone
   - data:
       title: "\U0001F6A8 ALARMA ACTIVADA"
       message: '{{ trigger.to_state.attributes.friendly_name }} activado mientras
@@ -751,10 +758,11 @@
   conditions:
   - condition: time
     after: '21:30:00'
+  # A phone left on the charger reports "Full" (iPhone) or "full" (Android) once topped up, not "charging".
   - condition: template
     value_template: >-
-      {{ states('sensor.david_iphone_battery_state') | lower == 'charging'
-         and states('sensor.pixel_10a_battery_state') | lower == 'charging' }}
+      {{ states('sensor.david_iphone_battery_state') | lower in ['charging', 'full']
+         and states('sensor.pixel_10a_battery_state') | lower in ['charging', 'full'] }}
   - condition: state
     entity_id: binary_sensor.presence_destaben
     state: 'on'
