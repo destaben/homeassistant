@@ -89,23 +89,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Write HA version file
-        # Same version as the image tag in docker-compose.yaml, so CI checks what production runs.
+      - name: Prepare the config folder
+        id: prep
         run: |
+          # Same version as the image tag in docker-compose.yaml, so CI checks what production runs.
           version=$(grep -oE 'home-assistant/home-assistant:[0-9][0-9.]*' docker-compose.yaml | cut -d: -f2)
           test -n "$version" || { echo "::error::no Home Assistant image tag in docker-compose.yaml"; exit 1; }
           echo "Home Assistant $version"
           echo "$version" > ha/.HA_VERSION
-
-      - name: Create dummy secrets.yaml for CI
-        run: |
-          if [ -f ha/secrets.yaml.example ]; then
-            cp ha/secrets.yaml.example ha/secrets.yaml
-          else
-            touch ha/secrets.yaml
-          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # Placeholder secrets: the real secrets.yaml never leaves the host.
+          cp ha/secrets.yaml.example ha/secrets.yaml
+          # allowlist_external_dirs entries must exist (the cat detector's private scratch folder on the host).
+          mkdir -p ha/faceid_tmp
 
       - name: Run Home Assistant config check
-        uses: frenck/action-home-assistant@v1
-        with:
-          path: ./ha
+        # The config is mounted at /config, as in production, so absolute /config/... paths
+        # (allowlist_external_dirs, media_dirs) resolve. A generic action mounting the checkout
+        # elsewhere would reject them.
+        env:
+          HA_VERSION: ${{ steps.prep.outputs.version }}
+        run: |
+          docker run --rm --entrypoint "" -v "$PWD/ha:/config" \
+            "ghcr.io/home-assistant/home-assistant:$HA_VERSION" \
+            python -m homeassistant --script check_config --config /config
