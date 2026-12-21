@@ -1,4 +1,7 @@
 homeassistant:
+  # camera.snapshot may only write to allowed folders; the cat check uses a scratch file there.
+  allowlist_external_dirs:
+    - /config/faceid_tmp
   customize:
     sensor.meshtastic_d3st_2661074868_stats_nodes_online:
       state_class: measurement
@@ -37,6 +40,9 @@ recorder:
 
 shell_command:
   cleanup_alarm_snapshots: "find /config/www/snapshots -maxdepth 1 -type f -name 'alarm_*.jpg' -mtime +30 -delete"
+  # Cat-only detector (homelab-infra face-recognition service): the command holds the service URL and token.
+  faceid_analyze: !secret faceid_analyze_cmd
+  faceid_cleanup_cat: "rm -f /config/faceid_tmp/cat.jpg"
 
 assist_pipeline:
 
@@ -61,6 +67,13 @@ input_select:
       - fuego
       - fiesta
       - atardecer
+
+input_datetime:
+  # Last time the cat detector saw Charmander (faceid.charmander_seen); read by the Charmander sensors.
+  charmander_last_seen:
+    name: Charmander last seen
+    has_date: true
+    has_time: true
 
 input_text:
   meshtastic_public_recent_activity_1:
@@ -292,6 +305,30 @@ template:
               ~ (', ' ~ d.precipitation ~ ' mm' if d.precipitation is defined and d.precipitation | float(0) > 0 else '')] %}
           {% endfor %}
           {{ (ns.out | join('. ') ~ '.') if ns.out else 'unknown' }}
+  # Charmander (the cat): last sighting as text and as hours, from input_datetime.charmander_last_seen
+  # (set by faceid.charmander_seen). 999 h means never seen.
+  - sensor:
+      - name: Charmander visto
+        unique_id: charmander_visto_text
+        icon: mdi:cat
+        state: >-
+          {% set ts = as_timestamp(states('input_datetime.charmander_last_seen'), 0) %}
+          {% set d = (now().timestamp() - ts) | int(0) %}
+          {% if ts < 31536000 or states("input_datetime.charmander_last_seen").endswith("00:00:00") %}Sin ver aún
+          {% elif d < 120 %}Visto ahora
+          {% elif d < 3600 %}Visto hace {{ d // 60 }} min
+          {% elif d < 86400 %}Visto hace {{ d // 3600 }} h {{ (d % 3600) // 60 }} min
+          {% else %}Visto hace {{ d // 86400 }} d
+          {% endif %}
+      - name: Charmander horas
+        unique_id: charmander_horas
+        icon: mdi:cat
+        unit_of_measurement: h
+        state: >-
+          {% set ts = as_timestamp(states('input_datetime.charmander_last_seen'), 0) %}
+          {% if ts < 31536000 or states("input_datetime.charmander_last_seen").endswith("00:00:00") %}999
+          {% else %}{{ ((now().timestamp() - ts) / 3600) | round(2) }}
+          {% endif %}
   - binary_sensor:
       # Presence corrected with Wi-Fi: GPS can report "away" while the phone is on the home
       # Wi-Fi. If GPS puts the phone within 0.5 km of home, that is a GPS error and it counts
