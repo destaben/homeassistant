@@ -104,3 +104,375 @@ anunciar:
         media_player_entity_id: "{{ altavoces }}"
         message: "{{ (mensaje or '') | string | trim }}"
         language: es-ES
+# Light shows for visitors, started from the "Casa" floor-plan dashboard (homelab-infra floorplan) with an ordered
+# list of lights: the hallway goes from 1 (by the living room) to 7 (by the front door). Colour lights get the
+# colours; on/off lights (the hallway GU10) only accent. Zigbee2MQTT turns one call with colour, brightness and
+# transition into two or three Zigbee commands, and a weak bulb (the hallway's first, by the living room) times out and
+# queues them: so the brightness is set once, each loop step sends one change per bulb, steps are 2 s or slower and a
+# transition always ends before the next step. That also keeps the Yeelight under its command limit.
+# The hallway Zigbee bulbs only switch on with a plain turn_on (with a colour or brightness they store it and stay off)
+# and an off with a transition can switch them back on, so each show starts with a plain turn_on and nothing turns off
+# with a transition.
+light_show_start:
+  alias: light_show_start
+  description: "Save the lights' state and start a light show on them (light_show_stop puts the state back)."
+  mode: restart
+  fields:
+    show:
+      name: Show
+      required: true
+      selector:
+        select:
+          options: [arcoiris, bienvenida, aurora, fuego, fiesta, atardecer]
+    lights:
+      name: Lights, in order
+      required: true
+      selector:
+        entity:
+          domain: light
+          multiple: true
+  sequence:
+    - variables:
+        shows: [arcoiris, bienvenida, aurora, fuego, fiesta, atardecer]
+        targets: "{{ ((lights if lights is list else [lights]) | map('string') | select('match', '^light\\.') | list) }}"
+    - condition: template
+      value_template: "{{ show in shows and targets | length > 0 }}"
+    # a stop still putting lights back finishes first, or it would undo this show
+    - wait_template: "{{ is_state('script.light_show_stop', 'off') }}"
+      timeout: 15
+    - variables:
+        running: "{{ is_state('script.light_show_run', 'on') }}"
+        same: "{{ running and ((state_attr('scene.light_show_before', 'entity_id') or []) | sort) == (targets | sort) }}"
+    # another room's show is running: put that room back first (one show at a time in the house)
+    - if: "{{ running and not same }}"
+      then:
+        - action: script.light_show_stop
+    - if: "{{ same }}"
+      then:
+        # switching shows on the same lights keeps the first snapshot (a slow bulb could still show the previous show)
+        - action: script.turn_off
+          target:
+            entity_id: script.light_show_run
+      else:
+        - action: scene.create
+          data:
+            scene_id: light_show_before
+            snapshot_entities: "{{ targets }}"
+        # which lights were on: they get a plain turn_on before the snapshot is restored (see light_show_stop)
+        - variables:
+            on_list: "{{ targets | select('is_state', 'on') | list }}"
+        - if: "{{ on_list | length > 0 }}"
+          then:
+            - action: scene.create
+              data:
+                scene_id: light_show_on
+                entities: "{{ dict(zip(on_list, ['on'] * (on_list | length))) }}"
+          else:
+            - action: scene.delete
+              target:
+                entity_id: scene.light_show_on
+              continue_on_error: true
+    - action: input_select.select_option
+      target:
+        entity_id: input_select.light_show
+      data:
+        option: "{{ show }}"
+    - action: script.turn_on
+      target:
+        entity_id: script.light_show_run
+      data:
+        variables:
+          show: "{{ show }}"
+          lights: "{{ targets }}"
+light_show_stop:
+  alias: light_show_stop
+  description: "Stop the running light show and put the lights back as they were before it."
+  mode: single
+  sequence:
+    - action: script.turn_off
+      target:
+        entity_id: script.light_show_run
+    - action: input_select.select_option
+      target:
+        entity_id: input_select.light_show
+      data:
+        option: ninguno
+    - if:
+        - condition: template
+          value_template: "{{ states.scene.light_show_before is defined and states.scene.light_show_before is not none }}"
+      then:
+        # the hallway bulbs ignore a turn_on with colour or brightness while off: switch on plainly what was on first
+        - if:
+            - condition: template
+              value_template: "{{ states.scene.light_show_on is defined and states.scene.light_show_on is not none }}"
+          then:
+            - action: scene.turn_on
+              target:
+                entity_id: scene.light_show_on
+              continue_on_error: true
+            - delay:
+                seconds: 1.5
+        - action: scene.turn_on
+          target:
+            entity_id: scene.light_show_before
+          continue_on_error: true
+        # again once any late bulb has caught up (Zigbee commands queued behind a slow one)
+        - delay:
+            seconds: 3
+        - action: scene.turn_on
+          target:
+            entity_id: scene.light_show_before
+          continue_on_error: true
+light_show_run:
+  alias: light_show_run
+  description: "Runs one light show (called by light_show_start). Looping shows stop by themselves after 20 minutes."
+  mode: restart
+  fields:
+    show:
+      name: Show
+      required: true
+    lights:
+      name: Lights, in order
+      required: true
+  sequence:
+    - variables:
+        colour: >-
+          {%- set ns = namespace(l=[]) -%}
+          {%- for e in lights -%}
+            {%- if (state_attr(e, 'supported_color_modes') or []) | select('in', ['hs', 'xy', 'rgb', 'rgbw', 'rgbww']) | list | length > 0 -%}
+              {%- set ns.l = ns.l + [e] -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {{ ns.l }}
+        plain: "{{ lights | reject('in', colour) | list }}"
+        n: "{{ [lights | length, 1] | max }}"
+        end_ts: "{{ now().timestamp() + 20 * 60 }}"
+    - if: "{{ show != 'bienvenida' and colour | length > 0 }}"
+      then:
+        - action: light.turn_on
+          continue_on_error: true
+          target:
+            entity_id: "{{ colour }}"
+        - delay:
+            seconds: 2
+    - choose:
+        # Colours travel along the lights from the first to the last, in a loop.
+        - conditions: "{{ show == 'arcoiris' }}"
+          sequence:
+            - if: "{{ plain | length > 0 }}"
+              then:
+                - action: light.turn_on
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ plain }}"
+            - if: "{{ colour | length > 0 }}"
+              then:
+                - action: light.turn_on
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ colour }}"
+                  data:
+                    brightness: 220
+                - delay:
+                    seconds: 2
+            - repeat:
+                while: "{{ now().timestamp() < end_ts }}"
+                sequence:
+                  - variables:
+                      step: "{{ repeat.index }}"
+                  - repeat:
+                      for_each: "{{ colour }}"
+                      sequence:
+                        - action: light.turn_on
+                          continue_on_error: true
+                          target:
+                            entity_id: "{{ repeat.item }}"
+                          data:
+                            hs_color: "{{ [((lights.index(repeat.item) * 360 / n - step * 30) % 360) | round(0), 100] }}"
+                            transition: 2
+                  - delay:
+                      seconds: 3
+        # Warm sweep from the last light (the front door) to the first, then the lights stay on.
+        - conditions: "{{ show == 'bienvenida' }}"
+          sequence:
+            - action: light.turn_off
+              continue_on_error: true
+              target:
+                entity_id: "{{ lights }}"
+            - delay:
+                seconds: 2
+            - repeat:
+                for_each: "{{ lights | reverse | list }}"
+                sequence:
+                  # the colour first (a hallway bulb stores it while off, a Yeelight comes on with it), then a plain on
+                  - if: "{{ repeat.item in colour }}"
+                    then:
+                      - action: light.turn_on
+                        continue_on_error: true
+                        target:
+                          entity_id: "{{ repeat.item }}"
+                        data:
+                          hs_color: [32, 70]
+                          brightness: 255
+                  - action: light.turn_on
+                    continue_on_error: true
+                    target:
+                      entity_id: "{{ repeat.item }}"
+                  - delay:
+                      milliseconds: 700
+            - action: input_select.select_option
+              target:
+                entity_id: input_select.light_show
+              data:
+                option: ninguno
+            - stop: "Welcome done"
+        # Slow greens, teals and violets.
+        - conditions: "{{ show == 'aurora' }}"
+          sequence:
+            - if: "{{ plain | length > 0 }}"
+              then:
+                - action: light.turn_off
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ plain }}"
+            - if: "{{ colour | length > 0 }}"
+              then:
+                - action: light.turn_on
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ colour }}"
+                  data:
+                    brightness: 150
+                - delay:
+                    seconds: 2
+            - repeat:
+                while: "{{ now().timestamp() < end_ts }}"
+                sequence:
+                  - repeat:
+                      for_each: "{{ colour }}"
+                      sequence:
+                        - action: light.turn_on
+                          continue_on_error: true
+                          target:
+                            entity_id: "{{ repeat.item }}"
+                          data:
+                            hs_color: "{{ [[range(115, 180) | random, range(170, 205) | random, range(255, 300) | random] | random, range(80, 101) | random] }}"
+                            transition: 4
+                  - delay:
+                      seconds: 6
+        # Fireplace: reds and oranges with a soft flicker.
+        - conditions: "{{ show == 'fuego' }}"
+          sequence:
+            - if: "{{ plain | length > 0 }}"
+              then:
+                - action: light.turn_off
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ plain }}"
+            - repeat:
+                for_each: "{{ colour }}"
+                sequence:
+                  - action: light.turn_on
+                    continue_on_error: true
+                    target:
+                      entity_id: "{{ repeat.item }}"
+                    data:
+                      hs_color: "{{ [range(8, 30) | random, 100] }}"
+                      brightness: 200
+                  - delay:
+                      milliseconds: 300
+            - repeat:
+                while: "{{ now().timestamp() < end_ts }}"
+                sequence:
+                  - repeat:
+                      for_each: "{{ colour }}"
+                      sequence:
+                        - action: light.turn_on
+                          continue_on_error: true
+                          target:
+                            entity_id: "{{ repeat.item }}"
+                          data:
+                            brightness: "{{ range(70, 256) | random }}"
+                            transition: 1.2
+                  - delay:
+                      seconds: 2
+        # Party: random vivid colours, the on/off lights flash.
+        - conditions: "{{ show == 'fiesta' }}"
+          sequence:
+            - if: "{{ colour | length > 0 }}"
+              then:
+                - action: light.turn_on
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ colour }}"
+                  data:
+                    brightness: 255
+                - delay:
+                    seconds: 2
+            - repeat:
+                while: "{{ now().timestamp() < end_ts }}"
+                sequence:
+                  - repeat:
+                      for_each: "{{ colour }}"
+                      sequence:
+                        - action: light.turn_on
+                          continue_on_error: true
+                          target:
+                            entity_id: "{{ repeat.item }}"
+                          data:
+                            hs_color: "{{ [range(0, 360) | random, 100] }}"
+                  - repeat:
+                      for_each: "{{ plain }}"
+                      sequence:
+                        - action: "light.turn_{{ ['on', 'off'] | random }}"
+                          continue_on_error: true
+                          target:
+                            entity_id: "{{ repeat.item }}"
+                  - delay:
+                      seconds: 2
+        # Sunset: amber to pink and violet over about two and a half minutes, then off.
+        - conditions: "{{ show == 'atardecer' }}"
+          sequence:
+            - if: "{{ plain | length > 0 }}"
+              then:
+                - action: light.turn_off
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ plain }}"
+            - repeat:
+                for_each:
+                  - [35, 90, 255]
+                  - [28, 95, 225]
+                  - [18, 95, 195]
+                  - [5, 85, 160]
+                  - [345, 75, 125]
+                  - [320, 70, 90]
+                  - [290, 70, 55]
+                  - [270, 75, 25]
+                sequence:
+                  - if: "{{ colour | length > 0 }}"
+                    then:
+                      - action: light.turn_on
+                        continue_on_error: true
+                        target:
+                          entity_id: "{{ colour }}"
+                        data:
+                          hs_color: "{{ [repeat.item[0], repeat.item[1]] }}"
+                          brightness: "{{ repeat.item[2] }}"
+                          transition: 18
+                  - delay:
+                      seconds: 18
+            - action: light.turn_off
+              continue_on_error: true
+              target:
+                entity_id: "{{ lights }}"
+            - action: input_select.select_option
+              target:
+                entity_id: input_select.light_show
+              data:
+                option: ninguno
+            - stop: "Sunset done"
+    # a looping show ran out of time: put the lights back (separate run, it stops this script)
+    - action: script.turn_on
+      target:
+        entity_id: script.light_show_stop
