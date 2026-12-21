@@ -168,10 +168,14 @@ light_show_start:
                 scene_id: light_show_on
                 entities: "{{ dict(zip(on_list, ['on'] * (on_list | length))) }}"
           else:
-            - action: scene.delete
-              target:
-                entity_id: scene.light_show_on
-              continue_on_error: true
+            - if:
+                - condition: template
+                  value_template: "{{ states.scene.light_show_on is defined and states.scene.light_show_on is not none }}"
+              then:
+                - action: scene.delete
+                  target:
+                    entity_id: scene.light_show_on
+                  continue_on_error: true
     - action: input_select.select_option
       target:
         entity_id: input_select.light_show
