@@ -46,6 +46,11 @@ script: !include scripts.yaml
 input_boolean:
   alarm_silent_arm:
     name: Alarm Silent Arm
+  # Cat chores (cat.* automations): on while the chore is due, cleared by the "Hecho" notification button.
+  cat_water_pending:
+    name: Cat water change pending
+  cat_litter_pending:
+    name: Cat litter clean pending
 
 input_select:
   # Light show running now (scripts light_show_start / light_show_stop); read by the "Casa" floor-plan dashboard.
