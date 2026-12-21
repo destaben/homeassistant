@@ -42,12 +42,6 @@ defines these configuration-owned capabilities:
   `white_range_kelvin`); the entity shows the requested values, not the sent ones.
 - Recorder, history, logbook, API, and Assist pipeline support are enabled.
 - A snapshot-retention shell command removes old alarm snapshots.
-- The `ASUS PC` wake_on_lan switch wakes the ASUS laptop and suspends it
-  through `shell_command.asus_power` (SSH with a restricted key; command in
-  the `asus_power_cmd` secret). The `Teles` template switch turns both TV
-  remotes on or off and is exposed to Assist.
-- `script.ender_jog` jogs the printer's X or Y axis over Moonraker; it refuses
-  to run while printing or paused and accepts only a number within +-220 mm.
 - `script.anunciar` speaks a message with the Gemini TTS engine on the Cast
   speakers (`donde`: `dormitorio`, `despacho` or `todos` = both, default
   `todos`; an unknown room, including `salon`, logs a warning and speaks
@@ -74,6 +68,12 @@ defines these configuration-owned capabilities:
 - The printer alerts (`smoke.printing_alert`, `ender.print_complete_snapshot`)
   take their photo from `camera.ender_3_v3_se_webcam` with
   `continue_on_error`, so a missing camera never blocks the alert itself.
+- The `ASUS PC` wake_on_lan switch wakes the ASUS laptop and suspends it
+  through `shell_command.asus_power` (SSH with a restricted key; command in
+  the `asus_power_cmd` secret). The `Teles` template switch turns both TV
+  remotes on or off and is exposed to Assist.
+- `script.ender_jog` jogs the printer's X or Y axis over Moonraker; it refuses
+  to run while printing or paused and accepts only a number within +-220 mm.
 
 [`ha/scenes.yaml`](../ha/scenes.yaml) is currently empty. Do not propose scene
 changes as though a configured scene catalog exists.
