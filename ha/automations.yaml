@@ -654,9 +654,8 @@
         entity_id: camera.tapo_camera_2f13_hd_stream
       data:
         filename: /config/faceid_tmp/cat.jpg
+    # No data: the command has the snapshot path built in, so callers cannot pass arguments to it.
     - action: shell_command.faceid_analyze
-      data:
-        path: /config/faceid_tmp/cat.jpg
       response_variable: faceid
       continue_on_error: true
     - action: shell_command.faceid_cleanup_cat

@@ -144,6 +144,13 @@ Source: [`ha/automations.yaml`](../ha/automations.yaml),
 - Motion, door, departure, and alarm flows can select a camera preset.
 - Dashboard camera popups display streams on demand and expose the two preset
   scripts where configured.
+- `faceid.charmander_seen` (cat only, never people): salon camera motion, at
+  most every 2 minutes, writes one snapshot to the private
+  `/config/faceid_tmp`, asks the local cat detector
+  (`shell_command.faceid_analyze`, command in a secret), deletes the frame and,
+  when Charmander is seen, sets `input_datetime.charmander_last_seen`. The
+  `Charmander visto`/`Charmander horas` sensors and the coloured "Char" tile
+  read it. No photo is kept.
 - Media players provide alarm tones and announcements. Avoid changing volume or
   playback behavior without considering the alarm path.
 
@@ -188,7 +195,7 @@ The single YAML-mode Home view is organized into a status overview and room
 sections. It provides:
 
 - environmental and smoke status indicators;
-- person, alarm, and cleaning status tiles;
+- person, cat-sighting, alarm, and cleaning status tiles;
 - direct room controls for lights, plugs, purifier, remotes, and media;
 - detail views for occupancy and contact sensors; and
 - on-demand camera popups with configured camera-preset actions.
