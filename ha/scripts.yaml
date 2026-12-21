@@ -161,10 +161,16 @@ light_show_start:
           target:
             entity_id: script.light_show_run
       else:
+        # a light whose state is still unknown (Zigbee bulbs right after a Home Assistant restart) is saved as off:
+        # a snapshot of "unknown" cannot be restored
+        - variables:
+            known: "{{ targets | select('is_state', ['on', 'off']) | list }}"
+            unknown: "{{ targets | reject('is_state', ['on', 'off']) | list }}"
         - action: scene.create
           data:
             scene_id: light_show_before
-            snapshot_entities: "{{ targets }}"
+            snapshot_entities: "{{ known }}"
+            entities: "{{ dict(zip(unknown, ['off'] * (unknown | length))) }}"
         # which lights were on: they get a plain turn_on before the snapshot is restored (see light_show_stop)
         - variables:
             on_list: "{{ targets | select('is_state', 'on') | list }}"
