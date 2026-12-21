@@ -54,10 +54,14 @@
       entity_id: input_text.meshtastic_public_recent_activity_1
     data:
       value: >-
-        {{ {'message': trigger.event.data.data.message[:140],
-            'sender': states('sensor.meshtastic_d3st_' ~
-              (trigger.event.data.data.from | string) ~ '_node_long_name')[:32],
-            'receivedAt': now().strftime('%Y-%m-%dT%H:%M:%SZ')} | tojson }}
+        {%- set sender = states('sensor.meshtastic_d3st_' ~ (trigger.event.data.data.from | string) ~ '_node_long_name')[:32] -%}
+        {%- set receivedAt = now().strftime('%Y-%m-%dT%H:%M:%SZ') -%}
+        {%- set ns = namespace(m=trigger.event.data.data.message[:140]) -%}
+        {#- input_text holds 255 characters: shorten the message until the JSON fits -#}
+        {%- for _ in range(10) -%}
+          {%- if ({'message': ns.m, 'sender': sender, 'receivedAt': receivedAt} | to_json | length) > 255 -%}{%- set ns.m = ns.m[:-20] -%}{%- endif -%}
+        {%- endfor -%}
+        {{ {'message': ns.m, 'sender': sender, 'receivedAt': receivedAt} | to_json }}
   mode: queued
   max: 10
 - alias: button1.doble_press
@@ -860,9 +864,14 @@
             entity_id: input_text.meshtastic_last_bots
           data:
             value: >-
-              {{ {'message': trigger.event.data.message[:140],
-                    'node_id': (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}'))[0] if (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}')) else none,
-                    'timestamp': now().isoformat()} | tojson }}
+              {%- set node_id = (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}'))[0] if (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}')) else none -%}
+              {%- set timestamp = now().isoformat() -%}
+              {%- set ns = namespace(m=trigger.event.data.message[:140]) -%}
+              {#- input_text holds 255 characters: shorten the message until the JSON fits -#}
+              {%- for _ in range(10) -%}
+                {%- if ({'message': ns.m, 'node_id': node_id, 'timestamp': timestamp} | to_json | length) > 255 -%}{%- set ns.m = ns.m[:-20] -%}{%- endif -%}
+              {%- endfor -%}
+              {{ {'message': ns.m, 'node_id': node_id, 'timestamp': timestamp} | to_json }}
     - conditions:
         - condition: template
           value_template: >-
@@ -873,9 +882,14 @@
             entity_id: input_text.meshtastic_last_test
           data:
             value: >-
-              {{ {'message': trigger.event.data.message[:140],
-                    'node_id': (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}'))[0] if (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}')) else none,
-                    'timestamp': now().isoformat()} | tojson }}
+              {%- set node_id = (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}'))[0] if (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}')) else none -%}
+              {%- set timestamp = now().isoformat() -%}
+              {%- set ns = namespace(m=trigger.event.data.message[:140]) -%}
+              {#- input_text holds 255 characters: shorten the message until the JSON fits -#}
+              {%- for _ in range(10) -%}
+                {%- if ({'message': ns.m, 'node_id': node_id, 'timestamp': timestamp} | to_json | length) > 255 -%}{%- set ns.m = ns.m[:-20] -%}{%- endif -%}
+              {%- endfor -%}
+              {{ {'message': ns.m, 'node_id': node_id, 'timestamp': timestamp} | to_json }}
   mode: queued
   max: 10
 
@@ -909,7 +923,16 @@
             entity_id: input_text.meshtastic_last_mediumfast
           data:
             value: >-
-              {{ {'message': text[:100], 'node_id': '!' ~ ('%08x' | format(p['from'])), 'timestamp': now().isoformat(), 'hop_start': p.get('hopStart'), 'hop_limit': p.get('hopLimit', 0)} | tojson }}
+              {%- set node_id = '!' ~ ('%08x' | format(p['from'])) -%}
+              {%- set timestamp = now().isoformat() -%}
+              {%- set hop_start = p.get('hopStart') -%}
+              {%- set hop_limit = p.get('hopLimit', 0) -%}
+              {%- set ns = namespace(m=text[:100]) -%}
+              {#- input_text holds 255 characters: shorten the message until the JSON fits -#}
+              {%- for _ in range(10) -%}
+                {%- if ({'message': ns.m, 'node_id': node_id, 'timestamp': timestamp, 'hop_start': hop_start, 'hop_limit': hop_limit} | to_json | length) > 255 -%}{%- set ns.m = ns.m[:-20] -%}{%- endif -%}
+              {%- endfor -%}
+              {{ {'message': ns.m, 'node_id': node_id, 'timestamp': timestamp, 'hop_start': hop_start, 'hop_limit': hop_limit} | to_json }}
     - conditions:
         - condition: template
           value_template: >-
@@ -920,7 +943,16 @@
             entity_id: input_text.meshtastic_last_iberia
           data:
             value: >-
-              {{ {'message': text[:100], 'node_id': '!' ~ ('%08x' | format(p['from'])), 'timestamp': now().isoformat(), 'hop_start': p.get('hopStart'), 'hop_limit': p.get('hopLimit', 0)} | tojson }}
+              {%- set node_id = '!' ~ ('%08x' | format(p['from'])) -%}
+              {%- set timestamp = now().isoformat() -%}
+              {%- set hop_start = p.get('hopStart') -%}
+              {%- set hop_limit = p.get('hopLimit', 0) -%}
+              {%- set ns = namespace(m=text[:100]) -%}
+              {#- input_text holds 255 characters: shorten the message until the JSON fits -#}
+              {%- for _ in range(10) -%}
+                {%- if ({'message': ns.m, 'node_id': node_id, 'timestamp': timestamp, 'hop_start': hop_start, 'hop_limit': hop_limit} | to_json | length) > 255 -%}{%- set ns.m = ns.m[:-20] -%}{%- endif -%}
+              {%- endfor -%}
+              {{ {'message': ns.m, 'node_id': node_id, 'timestamp': timestamp, 'hop_start': hop_start, 'hop_limit': hop_limit} | to_json }}
     - conditions:
         - condition: template
           value_template: >-
@@ -931,7 +963,16 @@
             entity_id: input_text.meshtastic_last_zaragoza
           data:
             value: >-
-              {{ {'message': text[:100], 'node_id': '!' ~ ('%08x' | format(p['from'])), 'timestamp': now().isoformat(), 'hop_start': p.get('hopStart'), 'hop_limit': p.get('hopLimit', 0)} | tojson }}
+              {%- set node_id = '!' ~ ('%08x' | format(p['from'])) -%}
+              {%- set timestamp = now().isoformat() -%}
+              {%- set hop_start = p.get('hopStart') -%}
+              {%- set hop_limit = p.get('hopLimit', 0) -%}
+              {%- set ns = namespace(m=text[:100]) -%}
+              {#- input_text holds 255 characters: shorten the message until the JSON fits -#}
+              {%- for _ in range(10) -%}
+                {%- if ({'message': ns.m, 'node_id': node_id, 'timestamp': timestamp, 'hop_start': hop_start, 'hop_limit': hop_limit} | to_json | length) > 255 -%}{%- set ns.m = ns.m[:-20] -%}{%- endif -%}
+              {%- endfor -%}
+              {{ {'message': ns.m, 'node_id': node_id, 'timestamp': timestamp, 'hop_start': hop_start, 'hop_limit': hop_limit} | to_json }}
   mode: queued
   max: 10
 
