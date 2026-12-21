@@ -1154,6 +1154,7 @@
     state: "on"
   actions:
   - action: notify.mobile_app_david_iphone
+    continue_on_error: true  # one phone failing must not stop the other
     data:
       title: "Agua del gato"
       message: "Toca cambiarle el agua a Charmander."
@@ -1163,6 +1164,7 @@
         - action: CAT_WATER_DONE
           title: "Hecho"
   - action: notify.mobile_app_pixel_10a
+    continue_on_error: true  # one phone failing must not stop the other
     data:
       title: "Agua del gato"
       message: "Toca cambiarle el agua a Charmander."
@@ -1174,7 +1176,7 @@
   mode: single
 - id: cat_water_done
   alias: cat.water_done
-  description: Tapping Hecho on either phone clears the chore and tells the other person.
+  description: Tapping Hecho on either phone clears the chore and confirms it on both phones.
   triggers:
   - trigger: event
     event_type: mobile_app_notification_action
@@ -1185,15 +1187,17 @@
     target:
       entity_id: input_boolean.cat_water_pending
   - action: notify.mobile_app_david_iphone
+    continue_on_error: true  # one phone failing must not stop the other
     data:
       title: "Agua del gato"
-      message: "Hecho. Ya no se avisa más hasta dentro de 15 días."
+      message: "Hecho. No se vuelve a avisar hasta el próximo ciclo."
       data:
         tag: cat_water
   - action: notify.mobile_app_pixel_10a
+    continue_on_error: true  # one phone failing must not stop the other
     data:
       title: "Agua del gato"
-      message: "Hecho. Ya no se avisa más hasta dentro de 15 días."
+      message: "Hecho. No se vuelve a avisar hasta el próximo ciclo."
       data:
         tag: cat_water
   mode: single
@@ -1225,6 +1229,7 @@
     state: "on"
   actions:
   - action: notify.mobile_app_david_iphone
+    continue_on_error: true  # one phone failing must not stop the other
     data:
       title: "Arenero"
       message: "Toca limpiar el arenero de Charmander."
@@ -1234,6 +1239,7 @@
         - action: CAT_LITTER_DONE
           title: "Hecho"
   - action: notify.mobile_app_pixel_10a
+    continue_on_error: true  # one phone failing must not stop the other
     data:
       title: "Arenero"
       message: "Toca limpiar el arenero de Charmander."
@@ -1245,7 +1251,7 @@
   mode: single
 - id: cat_litter_done
   alias: cat.litter_done
-  description: Tapping Hecho on either phone clears the chore and tells the other person.
+  description: Tapping Hecho on either phone clears the chore and confirms it on both phones.
   triggers:
   - trigger: event
     event_type: mobile_app_notification_action
@@ -1256,15 +1262,17 @@
     target:
       entity_id: input_boolean.cat_litter_pending
   - action: notify.mobile_app_david_iphone
+    continue_on_error: true  # one phone failing must not stop the other
     data:
       title: "Arenero"
-      message: "Hecho. Ya no se avisa más hasta dentro de 15 días."
+      message: "Hecho. No se vuelve a avisar hasta el próximo ciclo."
       data:
         tag: cat_litter
   - action: notify.mobile_app_pixel_10a
+    continue_on_error: true  # one phone failing must not stop the other
     data:
       title: "Arenero"
-      message: "Hecho. Ya no se avisa más hasta dentro de 15 días."
+      message: "Hecho. No se vuelve a avisar hasta el próximo ciclo."
       data:
         tag: cat_litter
   mode: single

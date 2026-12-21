@@ -133,6 +133,10 @@ Source: [`ha/automations.yaml`](../ha/automations.yaml),
 - Low water and low battery conditions send configured mobile notifications.
   The low-battery scan applies to sensor entity IDs containing `battery` and
   reports values below five percent.
+- Cat chores: `cat.water_due` and `cat.litter_due` turn on
+  `input_boolean.cat_water_pending` / `cat_litter_pending` every 15 days from
+  fixed anchor dates; while pending, `cat.*_remind` pushes both phones at
+  10:00:30 and 19:00 with a "Hecho" action, and `cat.*_done` clears it.
 
 ### Cameras and Media
 
