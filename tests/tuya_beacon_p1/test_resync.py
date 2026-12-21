@@ -160,9 +160,6 @@ class AdvanceTest(unittest.TestCase):
                 store.advance("a", -1)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class BatchResyncTest(unittest.TestCase):
     """A change sent as several adverts (switch on, then a colour) is resent whole after a power cut."""
@@ -200,3 +197,15 @@ class BatchResyncTest(unittest.TestCase):
         self.controller.handle_sn_reply(DEVICE, 40001)
         self.assertEqual(len(self.sent), 3)
         self.assertTrue(self.payload(self.sent[2]).startswith(codec.hsv_payload(0, 100, 100)))
+
+    def test_nothing_is_resent_when_a_newer_command_of_ours_was_accepted(self):
+        # OFF (100) then ON (101); the bulb reports 101 accepted: replaying OFF would undo the newer intent.
+        self.controller.send(DEVICE, 7, codec.onoff_payload(False))
+        self.clock.now += 1
+        self.controller.send(DEVICE, 7, codec.onoff_payload(True))
+        self.assertIsNone(self.controller.handle_sn_reply(DEVICE, 101))
+        self.assertEqual(len(self.sent), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

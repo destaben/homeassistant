@@ -94,10 +94,11 @@ class BeaconController:
         with self._lock:
             nxt = self._store.advance(device.device_id, accepted + 1)
             now = self._clock()
-            todo = [
-                c for c in self._recent.get(device.device_id, [])
-                if not c.resent and c.seq < accepted and now - c.sent_at <= RESYNC_WINDOW_SECONDS
-            ]
+            recent = [c for c in self._recent.get(device.device_id, []) if now - c.sent_at <= RESYNC_WINDOW_SECONDS]
+            # one of ours at or above `accepted` got through, so the bulb is in sync and anything older was
+            # superseded: replaying it would undo a newer intent
+            accepted_ours = any(c.seq >= accepted for c in recent)
+            todo = [] if accepted_ours else [c for c in recent if not c.resent and c.seq < accepted]
             if not todo:
                 _LOGGER.info("%s asked for sequence above %d; counter now %d", device.name, accepted, nxt)
                 return None
