@@ -804,39 +804,6 @@
       target:
         entity_id: input_boolean.alarm_silent_arm
   mode: single
-- id: 7a1f3c9e2d4b4a6f8e0c5b2d9a7f1e36
-  alias: night.disarm_alarm_when_phones_unplugged
-  description: Silently disarm the security automation in the morning when a phone is unplugged.
-  triggers:
-  - trigger: state
-    entity_id:
-    - sensor.david_iphone_battery_state
-    - sensor.pixel_10a_battery_state
-  conditions:
-  - condition: time
-    after: '05:00:00'
-    before: '12:00:00'
-  - condition: template
-    value_template: >-
-      {{ trigger.from_state.state | lower == 'charging'
-         and trigger.to_state.state | lower != 'charging' }}
-  - condition: state
-    entity_id: automation.alarm
-    state: 'on'
-  actions:
-  - action: input_boolean.turn_on
-    target:
-      entity_id: input_boolean.alarm_silent_arm
-  - action: automation.turn_off
-    target:
-      entity_id: automation.alarm
-    data:
-      stop_actions: true
-  - delay: "00:00:05"
-  - action: input_boolean.turn_off
-    target:
-      entity_id: input_boolean.alarm_silent_arm
-  mode: single
 
 - id: meshtastic_channel_last_message
   alias: meshtastic.channel_last_message
