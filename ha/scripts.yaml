@@ -106,7 +106,7 @@ anunciar:
         language: es-ES
 # Light shows for visitors, started from the "Casa" floor-plan dashboard (homelab-infra floorplan) with an ordered
 # list of lights: the hallway goes from 1 (by the living room) to 7 (by the front door). Colour lights get the
-# colours; on/off lights (the hallway GU10) only accent. Zigbee2MQTT turns one call with colour, brightness and
+# colours (the hallway GU10 too, since tuya_beacon_p1 sends colour); on/off-only lights only accent. Zigbee2MQTT turns one call with colour, brightness and
 # transition into two or three Zigbee commands, and a weak bulb (the hallway's first, by the living room) times out and
 # queues them: so the brightness is set once, each loop step sends one change per bulb, steps are 2 s or slower and a
 # transition always ends before the next step. That also keeps the Yeelight under its command limit.
@@ -146,7 +146,14 @@ light_show_start:
     # another room's show is running: put that room back first (one show at a time in the house)
     - if: "{{ running and not same }}"
       then:
-        - action: script.light_show_stop
+        # started apart and waited for, so a restart of this script cannot cut the restore halfway
+        - action: script.turn_on
+          target:
+            entity_id: script.light_show_stop
+        - wait_template: "{{ is_state('script.light_show_stop', 'on') }}"
+          timeout: 2
+        - wait_template: "{{ is_state('script.light_show_stop', 'off') }}"
+          timeout: 15
     - if: "{{ same }}"
       then:
         # switching shows on the same lights keeps the first snapshot (a slow bulb could still show the previous show)
