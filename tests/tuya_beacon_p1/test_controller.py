@@ -60,7 +60,7 @@ class ControllerTest(unittest.TestCase):
             time.sleep(0.01)
             active.remove(frame)
 
-        controller = BeaconController(store, advertise)
+        controller = BeaconController(store, advertise, sleep=lambda seconds: None)   # serialisation, not timing
         results = []
         threads = [
             threading.Thread(target=lambda: results.append(controller.send(DEVICE, 7, codec.onoff_payload(True))))

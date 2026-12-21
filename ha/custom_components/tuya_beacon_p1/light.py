@@ -6,7 +6,8 @@ import asyncio
 import logging
 import time
 from dataclasses import replace
-from typing import Any
+from functools import partial
+from typing import Any, Callable
 
 import probatio  # Home Assistant's schema library (voluptuous is an alias of it)
 
@@ -193,34 +194,39 @@ class TuyaBeaconP1Light(LightEntity, RestoreEntity):
         self._attr_hs_color = state.hs_color
         self._attr_color_temp_kelvin = state.color_temp_kelvin
 
-    async def _async_send(self, plan: list[tuple[bytes, LightState]]) -> None:
-        """Send each payload as its own advert, FRAME_GAP_SECONDS after the previous frame to this bulb.
+    def _frame_sent(self, state: LightState, fut: asyncio.Future) -> None:
+        """Runs when a frame's send finishes, even if the call awaiting it was cancelled meanwhile."""
+        if fut.cancelled() or fut.exception() is not None:
+            return
+        self._last_frame = time.monotonic()
+        self._apply(state)
+        self.async_write_ha_state()
 
-        The entity takes each frame's state once that frame is sent, so a call cancelled halfway (a light show
-        stopping) or a failing frame leaves it showing what the bulb really got.
+    async def _async_change(self, make_plan: Callable[[LightState], list[tuple[bytes, LightState]]]) -> None:
+        """Plan from the state current under the lock and send each payload as its own advert.
+
+        Frames go FRAME_GAP_SECONDS after the previous frame to this bulb. The entity takes each frame's state once
+        that frame is really sent (the send is shielded, so a call cancelled halfway, such as a light show stopping,
+        still records a frame that went out), so it shows what the bulb got.
         """
         async with self._send_lock:
-            try:
-                for payload, state in plan:
-                    wait = self._last_frame + FRAME_GAP_SECONDS - time.monotonic()
-                    if wait > 0:
-                        await asyncio.sleep(wait)
-                    try:
-                        await self.hass.async_add_executor_job(
-                            self._controller.send, self._device, CMD_DP_SET, payload
-                        )
-                    except Exception as err:  # radio, kernel or sequence-store failure
-                        _LOGGER.error("Could not send command to %s: %s", self._device.name, err)
-                        raise HomeAssistantError(f"Could not send command to {self._device.name}: {err}") from err
-                    self._last_frame = time.monotonic()
-                    self._apply(state)
-            finally:
-                self.async_write_ha_state()
+            for payload, state in make_plan(self._state()):
+                wait = self._last_frame + FRAME_GAP_SECONDS - time.monotonic()
+                if wait > 0:
+                    await asyncio.sleep(wait)
+                fut = self.hass.async_add_executor_job(self._controller.send, self._device, CMD_DP_SET, payload)
+                fut.add_done_callback(partial(self._frame_sent, state))
+                try:
+                    await asyncio.shield(fut)
+                except asyncio.CancelledError:
+                    raise
+                except Exception as err:  # radio, kernel or sequence-store failure
+                    _LOGGER.error("Could not send command to %s: %s", self._device.name, err)
+                    raise HomeAssistantError(f"Could not send command to {self._device.name}: {err}") from err
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         keys = {k: kwargs[k] for k in (ATTR_BRIGHTNESS, ATTR_HS_COLOR, ATTR_COLOR_TEMP_KELVIN) if k in kwargs}
-        plan, _ = plan_turn_on(self._state(), keys)
-        await self._async_send(plan)
+        await self._async_change(lambda state: plan_turn_on(state, keys)[0])
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self._async_send([(onoff_payload(False), replace(self._state(), is_on=False))])
+        await self._async_change(lambda state: [(onoff_payload(False), replace(state, is_on=False))])

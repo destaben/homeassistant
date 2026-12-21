@@ -20,7 +20,9 @@ from .codec import build_frame, parse_device_advert, sn_reply_floor
 _LOGGER = logging.getLogger(__name__)
 
 ADVERTISE_SECONDS = 3
-RESEND_GAP_SECONDS = 1.0   # a new advert replaces the previous one: leave the bulb time to catch each
+# A new advert replaces the previous one on the instance: every advert waits until this long after the last one,
+# whatever bulb or call it is for (resends included), so none is cut before a bulb can catch it.
+ADVERT_GAP_SECONDS = 1.0
 RESYNC_WINDOW_SECONDS = 10.0  # the SnReply arrives ~4 s after a rejected command
 
 
@@ -66,10 +68,16 @@ class BeaconController:
         self._sleep = sleep
         self._lock = threading.RLock()
         self._recent: dict[str, list[_LastCommand]] = {}
+        self._last_advert: float | None = None
 
     def _send(self, device: Device, cmd: int, payload: bytes) -> int:
+        if self._last_advert is not None:
+            wait = self._last_advert + ADVERT_GAP_SECONDS - self._clock()
+            if wait > 0:
+                self._sleep(wait)
         seq = self._store.reserve(device.device_id, device.initial_sequence)
         self._advertise(build_frame(device.mac, cmd, seq, payload, device.key))
+        self._last_advert = self._clock()
         return seq
 
     def send(self, device: Device, cmd: int, payload: bytes) -> int:
@@ -103,9 +111,7 @@ class BeaconController:
                 _LOGGER.info("%s asked for sequence above %d; counter now %d", device.name, accepted, nxt)
                 return None
             seq = None
-            for i, cmd in enumerate(todo):
-                if i:
-                    self._sleep(RESEND_GAP_SECONDS)
+            for cmd in todo:   # _send keeps the gap between adverts
                 cmd.resent = True
                 seq = self._send(device, cmd.cmd, cmd.payload)
         _LOGGER.warning(

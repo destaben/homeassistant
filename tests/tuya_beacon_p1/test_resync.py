@@ -72,6 +72,9 @@ class FakeClock:
     def __call__(self):
         return self.now
 
+    def sleep(self, seconds):
+        self.now += seconds
+
 
 class ControllerResyncTest(unittest.TestCase):
     def setUp(self):
@@ -79,7 +82,7 @@ class ControllerResyncTest(unittest.TestCase):
         self.store = SeqStore(os.path.join(self._tmp.name, "seq.json"))
         self.sent = []
         self.clock = FakeClock()
-        self.controller = BeaconController(self.store, self.sent.append, clock=self.clock)
+        self.controller = BeaconController(self.store, self.sent.append, clock=self.clock, sleep=self.clock.sleep)
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -205,6 +208,33 @@ class BatchResyncTest(unittest.TestCase):
         self.controller.send(DEVICE, 7, codec.onoff_payload(True))
         self.assertIsNone(self.controller.handle_sn_reply(DEVICE, 101))
         self.assertEqual(len(self.sent), 2)
+
+
+class AdvertGapTest(unittest.TestCase):
+    """A new advert replaces the previous one on the instance, so adverts keep a minimum gap, resends included."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.store = SeqStore(os.path.join(self._tmp.name, "seq.json"))
+        self.clock, self.slept = FakeClock(), []
+        def sleep(seconds):
+            self.slept.append(seconds)
+            self.clock.now += seconds
+        self.controller = BeaconController(self.store, lambda frame: None, clock=self.clock, sleep=sleep)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_back_to_back_sends_wait_for_the_gap(self):
+        self.controller.send(DEVICE, 7, codec.onoff_payload(True))
+        self.controller.send(DEVICE, 7, codec.hsv_payload(0, 100, 100))
+        self.assertEqual(self.slept, [1.0])
+
+    def test_no_wait_once_the_gap_has_passed(self):
+        self.controller.send(DEVICE, 7, codec.onoff_payload(True))
+        self.clock.now += 2
+        self.controller.send(DEVICE, 7, codec.onoff_payload(False))
+        self.assertEqual(self.slept, [])
 
 
 if __name__ == "__main__":
