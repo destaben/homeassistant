@@ -41,7 +41,10 @@ defines these configuration-owned capabilities:
   colours and white range are calibrated to match the Zigbee bulbs (`hue_map`,
   `white_range_kelvin`); the entity shows the requested values, not the sent ones.
 - Recorder, history, logbook, API, and Assist pipeline support are enabled.
-- A snapshot-retention shell command removes old alarm snapshots.
+- Camera snapshots are stored in `/config/media/snapshots` (media source
+  `local`, login required; never `/config/www`, which is public), and
+  notifications attach them as `/media/local/snapshots/...`. A retention shell
+  command removes alarm snapshots older than 30 days.
 - `script.anunciar` speaks a message with the Gemini TTS engine on the Cast
   speakers (`donde`: `dormitorio`, `despacho` or `todos` = both, default
   `todos`; an unknown room, including `salon`, logs a warning and speaks

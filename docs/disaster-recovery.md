@@ -6,7 +6,7 @@ This runbook describes how to rebuild the tracked deployment after a host loss. 
 
 The Git repository restores the tracked Compose, Home Assistant, Mosquitto, and dashboard configuration. A complete recovery also requires secure backups of the following untracked data:
 
-- Home Assistant runtime state needed by the deployment, including integration and entity registries, custom integrations, frontend resources, and media required by automations.
+- Home Assistant runtime state needed by the deployment, including integration and entity registries, custom integrations, frontend resources, and media required by automations. Camera snapshots live in `ha/media/snapshots` (the tracked `ha/media/` folder must exist, or Home Assistant will not start).
 - Zigbee2MQTT data, including its configuration, coordinator backup, network key, and state.
 - Home Assistant secrets and Mosquitto password material.
 - ESPHome data in `esphome/`: device configs, `secrets.yaml`, and the API encryption and OTA keys. Without them the devices cannot be updated over the air or re-adopted and must be re-flashed over USB.

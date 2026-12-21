@@ -1,4 +1,8 @@
 homeassistant:
+  # Media served as /media/local/... needs a login, unlike /config/www (/local/...), so camera snapshots live
+  # here. Inside the persistent ./ha mount, unlike the container's default /media. Media dirs are allowlisted.
+  media_dirs:
+    local: /config/media
   customize:
     sensor.meshtastic_d3st_2661074868_stats_nodes_online:
       state_class: measurement
@@ -36,7 +40,10 @@ recorder:
   purge_keep_days: 14
 
 shell_command:
-  cleanup_alarm_snapshots: "find /config/www/snapshots -maxdepth 1 -type f -name 'alarm_*.jpg' -mtime +30 -delete"
+  # Also sweeps the old public folder (/config/www/snapshots), so photos left there by earlier versions still expire.
+  cleanup_alarm_snapshots: >-
+    for d in /config/media/snapshots /config/www/snapshots; do
+    [ -d "$d" ] && find "$d" -maxdepth 1 -type f -name 'alarm_*.jpg' -mtime +30 -delete; done; true
 
 assist_pipeline:
 
