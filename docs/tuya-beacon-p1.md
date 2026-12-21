@@ -10,7 +10,13 @@ Smart Life stays installed only to pair new bulbs and obtain their key. Home Ass
 
 ## What It Does
 
-- One `light` entity per configured bulb, **on/off only** (colour, brightness and modes are not implemented yet).
+- One `light` entity per configured bulb with on/off, colour (`hs`), white (`color_temp`, 2700-6500 K) and brightness.
+  A change that needs several DPs (switching on, then a colour) is sent as one advert per DP. Each advert is queued
+  for 3 seconds but the next one replaces it: one second on air is enough for a single bulb, so every frame to a bulb
+  waits until 1 second after the previous one (also across calls, which never interleave). The 3-second rule in the
+  setup notes is about different bulbs sharing one advertising instance.
+- After a power cut, every rejected advert of the last 10 seconds is resent in order once the bulb's SnReply arrives,
+  so a multi-DP change is not left half applied.
 - **No feedback**: the bulb does not acknowledge commands, so the entity has `assumed_state: true` and shows the last
   command sent. The only thing read back is the bulb's SnReply, used to resync after a power loss. A wall switch or
   power cut makes the shown state wrong until the next command.
@@ -122,12 +128,21 @@ the integration).
    own instance. `instance` is a platform option, so that means one `platform: tuya_beacon_p1` block per bulb.
 6. If it is a hallway bulb, add it to the `Luz pasillo` group.
 
-## Checking More DPs Later
+## Colour and White DPs
 
-Work mode (DP 2), brightness (DP 3), colour temperature and colour (DP 11) are not verified for this product. Capture
-Smart Life commands with `btmon` while changing one setting at a time, decrypt them offline, and map the payload
-(`[dp][type][length][value]`, at most 9 bytes). Using the app moves the bulb's counter forward; the next
-Home Assistant command is then rejected once and resynced automatically.
+Taken from Tuya's public Beacon SDK RGBCW light app (`tuya-iotos-beacon-sdk-ak80x`,
+`app_bluebeacon_light_rgbcw_ak80x_pwm/app_dps.c`) and confirmed on the hallway GU10 on 2026-12-21 (red, blue and warm
+white seen through the hallway camera):
+
+| DP | Payload `[dp][type][len][value]` | Effect |
+|---|---|---|
+| 11 | `0b 00 04 <hue 2 bytes, 0..360> <saturation 0..100> <value 0..100>` | colour mode at that colour |
+| 3 | `03 02 04 00 00 <brightness 2 bytes, 10..1000>` | white mode, brightness |
+| 4 | `04 02 04 00 00 <temperature 2 bytes, 0 warm..1000 cold>` | white mode, colour temperature |
+
+Work mode (DP 2), scenes (DP 12) and music (DP 13) also exist in the SDK but are not used. To check another DP,
+capture Smart Life commands with `btmon` while changing one setting at a time and decrypt them offline. Using the app
+moves the bulb's counter forward; the next Home Assistant command is then rejected once and resynced automatically.
 
 ## Rollback
 

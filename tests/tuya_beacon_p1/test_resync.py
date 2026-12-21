@@ -72,6 +72,9 @@ class FakeClock:
     def __call__(self):
         return self.now
 
+    def sleep(self, seconds):
+        self.now += seconds
+
 
 class ControllerResyncTest(unittest.TestCase):
     def setUp(self):
@@ -79,7 +82,7 @@ class ControllerResyncTest(unittest.TestCase):
         self.store = SeqStore(os.path.join(self._tmp.name, "seq.json"))
         self.sent = []
         self.clock = FakeClock()
-        self.controller = BeaconController(self.store, self.sent.append, clock=self.clock)
+        self.controller = BeaconController(self.store, self.sent.append, clock=self.clock, sleep=self.clock.sleep)
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -158,6 +161,80 @@ class AdvanceTest(unittest.TestCase):
             self.assertEqual(SeqStore(os.path.join(tmp, "seq.json")).reserve("a", 0), 500)
             with self.assertRaises(Exception):
                 store.advance("a", -1)
+
+
+
+class BatchResyncTest(unittest.TestCase):
+    """A change sent as several adverts (switch on, then a colour) is resent whole after a power cut."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.store = SeqStore(os.path.join(self._tmp.name, "seq.json"))
+        self.sent, self.slept = [], []
+        self.clock = FakeClock()
+        self.controller = BeaconController(self.store, self.sent.append, clock=self.clock, sleep=self.slept.append)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def payload(self, frame):
+        return codec.xxtea_decrypt(frame[15:], KEY)[5:]
+
+    def test_resends_every_rejected_frame_in_order_with_gaps(self):
+        on, colour = codec.onoff_payload(True), codec.hsv_payload(0, 100, 100)
+        self.controller.send(DEVICE, 7, on)
+        self.clock.now += 1
+        self.controller.send(DEVICE, 7, colour)
+        self.clock.now += 4
+        self.assertIsNotNone(self.controller.handle_sn_reply(DEVICE, 40001))
+        self.assertEqual(len(self.sent), 4)
+        self.assertTrue(self.payload(self.sent[2]).startswith(on))
+        self.assertTrue(self.payload(self.sent[3]).startswith(colour))
+        self.assertEqual(len(self.slept), 1)   # a gap between the two resent adverts
+
+    def test_frames_older_than_the_window_are_not_resent(self):
+        self.controller.send(DEVICE, 7, codec.onoff_payload(True))
+        self.clock.now += RESYNC_WINDOW_SECONDS + 1
+        self.controller.send(DEVICE, 7, codec.hsv_payload(0, 100, 100))
+        self.clock.now += 1
+        self.controller.handle_sn_reply(DEVICE, 40001)
+        self.assertEqual(len(self.sent), 3)
+        self.assertTrue(self.payload(self.sent[2]).startswith(codec.hsv_payload(0, 100, 100)))
+
+    def test_nothing_is_resent_when_a_newer_command_of_ours_was_accepted(self):
+        # OFF (100) then ON (101); the bulb reports 101 accepted: replaying OFF would undo the newer intent.
+        self.controller.send(DEVICE, 7, codec.onoff_payload(False))
+        self.clock.now += 1
+        self.controller.send(DEVICE, 7, codec.onoff_payload(True))
+        self.assertIsNone(self.controller.handle_sn_reply(DEVICE, 101))
+        self.assertEqual(len(self.sent), 2)
+
+
+class AdvertGapTest(unittest.TestCase):
+    """A new advert replaces the previous one on the instance, so adverts keep a minimum gap, resends included."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.store = SeqStore(os.path.join(self._tmp.name, "seq.json"))
+        self.clock, self.slept = FakeClock(), []
+        def sleep(seconds):
+            self.slept.append(seconds)
+            self.clock.now += seconds
+        self.controller = BeaconController(self.store, lambda frame: None, clock=self.clock, sleep=sleep)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_back_to_back_sends_wait_for_the_gap(self):
+        self.controller.send(DEVICE, 7, codec.onoff_payload(True))
+        self.controller.send(DEVICE, 7, codec.hsv_payload(0, 100, 100))
+        self.assertEqual(self.slept, [1.0])
+
+    def test_no_wait_once_the_gap_has_passed(self):
+        self.controller.send(DEVICE, 7, codec.onoff_payload(True))
+        self.clock.now += 2
+        self.controller.send(DEVICE, 7, codec.onoff_payload(False))
+        self.assertEqual(self.slept, [])
 
 
 if __name__ == "__main__":

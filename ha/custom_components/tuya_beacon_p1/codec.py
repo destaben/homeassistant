@@ -149,3 +149,53 @@ def build_frame(mac: bytes, cmd: int, seq: int, payload: bytes, key: bytes) -> b
 def onoff_payload(on: bool) -> bytes:
     """DP 1 (switch), type bool, length 1."""
     return bytes([DP_SWITCH, DP_TYPE_BOOL, 1, 1 if on else 0])
+
+
+# Colour, white and brightness DPs, as Tuya's public Beacon SDK RGBCW light app reads them
+# (tuya-iotos-beacon-sdk-ak80x, app_bluebeacon_light_rgbcw_ak80x_pwm/app_dps.c, app_dps_download):
+# DP 3 bright_value and DP 4 temp_value take the last two bytes of a 4-byte value (0..1000) and switch
+# the bulb to white; DP 11 is [hue 2 bytes 0..360][saturation 0..100][value 0..100] and switches it to colour.
+DP_BRIGHT = 0x03
+DP_TEMP = 0x04
+DP_HSV = 0x0B
+DP_TYPE_RAW = 0x00
+DP_TYPE_VALUE = 0x02
+
+
+def _clamp(value: float, low: int, high: int) -> int:
+    return max(low, min(high, int(round(value))))
+
+
+def hsv_payload(hue: float, saturation: float, value: float) -> bytes:
+    """DP 11: colour mode at this hue (degrees), saturation and value (percent)."""
+    h = int(round(hue)) % 360
+    return bytes([DP_HSV, DP_TYPE_RAW, 4, h >> 8, h & 0xFF, _clamp(saturation, 0, 100), _clamp(value, 0, 100)])
+
+
+def _value_payload(dp: int, value: float) -> bytes:
+    return bytes([dp, DP_TYPE_VALUE, 4]) + _clamp(value, 0, 1000).to_bytes(4, "big")
+
+
+def bright_payload(permille: float) -> bytes:
+    """DP 3: white brightness, 0..1000."""
+    return _value_payload(DP_BRIGHT, permille)
+
+
+def temp_payload(permille: float) -> bytes:
+    """DP 4: white colour temperature, 0 (warm) .. 1000 (cold)."""
+    return _value_payload(DP_TEMP, permille)
+
+
+def kelvin_to_temp(kelvin: float, warm_k: int, cold_k: int) -> int:
+    """Map a colour temperature to the DP 4 scale (warm_k -> 0, cold_k -> 1000)."""
+    return _clamp((kelvin - warm_k) * 1000 / (cold_k - warm_k), 0, 1000)
+
+
+def brightness_to_percent(brightness: float) -> int:
+    """Home Assistant brightness (1..255) to the colour value scale, never 0 (that looks off)."""
+    return _clamp(brightness * 100 / 255, 1, 100)
+
+
+def brightness_to_permille(brightness: float) -> int:
+    """Home Assistant brightness (1..255) to the white brightness scale; the SDK floors it at 10."""
+    return _clamp(brightness * 1000 / 255, 10, 1000)
