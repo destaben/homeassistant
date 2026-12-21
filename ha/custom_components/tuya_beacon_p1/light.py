@@ -135,6 +135,7 @@ class TuyaBeaconP1Light(LightEntity, RestoreEntity):
         self._watcher = SnReplyWatcher(device)
         self._send_lock = asyncio.Lock()   # one change at a time: frames of two calls never interleave
         self._last_frame = 0.0
+        self._inflight: asyncio.Future | None = None   # the last frame's send (it can outlive a cancelled call)
 
     async def async_added_to_hass(self) -> None:
         """Restore the last known state and listen for the bulb's SnReply adverts.
@@ -210,12 +211,21 @@ class TuyaBeaconP1Light(LightEntity, RestoreEntity):
         still records a frame that went out), so it shows what the bulb got.
         """
         async with self._send_lock:
+            if self._inflight is not None and not self._inflight.done():
+                # a cancelled call's frame is still going out: plan from the state it leaves
+                try:
+                    await asyncio.shield(self._inflight)
+                except asyncio.CancelledError:
+                    raise
+                except Exception:  # already logged by the call that sent it
+                    pass
             for payload, state in make_plan(self._state()):
                 wait = self._last_frame + FRAME_GAP_SECONDS - time.monotonic()
                 if wait > 0:
                     await asyncio.sleep(wait)
                 fut = self.hass.async_add_executor_job(self._controller.send, self._device, CMD_DP_SET, payload)
                 fut.add_done_callback(partial(self._frame_sent, state))
+                self._inflight = fut
                 try:
                     await asyncio.shield(fut)
                 except asyncio.CancelledError:
