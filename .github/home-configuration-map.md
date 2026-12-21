@@ -37,7 +37,9 @@ defines these configuration-owned capabilities:
   `ha/custom_components/tuya_beacon_p1/`, runbook
   [`docs/tuya-beacon-p1.md`](../docs/tuya-beacon-p1.md)). Its state is assumed,
   not reported by the bulb. It is a member of `Luz pasillo`, so its assumed
-  state can make the group state wrong after a wall-switch or power cut.
+  state can make the group state wrong after a wall-switch or power cut. Its
+  colours and white range are calibrated to match the Zigbee bulbs (`hue_map`,
+  `white_range_kelvin`); the entity shows the requested values, not the sent ones.
 - Recorder, history, logbook, API, and Assist pipeline support are enabled.
 - A snapshot-retention shell command removes old alarm snapshots.
 - `script.anunciar` speaks a message with the Gemini TTS engine on the Cast

@@ -3,7 +3,7 @@
 import unittest
 
 from tuya_beacon_p1 import codec
-from tuya_beacon_p1.planner import LightState, plan_turn_on
+from tuya_beacon_p1.planner import NO_CALIBRATION, Calibration, LightState, correct_hs, plan_turn_on
 
 ON = codec.onoff_payload(True)
 
@@ -43,6 +43,81 @@ class PlanTest(unittest.TestCase):
     def test_unknown_old_mode_falls_back_to_white(self):
         payloads, _ = plan_turn_on(LightState(True, 255, "onoff", (0.0, 0.0), 2700), {"brightness": 255})
         self.assertEqual([p for p, _ in payloads], [codec.bright_payload(1000)])
+
+
+LINEAR = Calibration(linearise=True)
+
+
+class CorrectHsTest(unittest.TestCase):
+    def test_no_calibration_sends_the_request_verbatim(self):
+        self.assertEqual(correct_hs((32, 70), NO_CALIBRATION), (32.0, 70.0))
+
+    def test_primaries_and_white_are_unchanged_by_linearising(self):
+        for hs in ((0, 100), (120, 100), (240, 100)):
+            h, s = correct_hs(hs, LINEAR)
+            self.assertAlmostEqual(h, hs[0], places=6)
+            self.assertAlmostEqual(s, 100, places=6)
+        self.assertEqual(correct_hs((200, 0), LINEAR)[1], 0)
+
+    def test_linearising_makes_a_washed_out_amber_deeper_and_redder(self):
+        h, s = correct_hs((32, 70), LINEAR)
+        self.assertLess(h, 32)
+        self.assertGreater(s, 70)
+
+    def test_results_stay_in_range(self):
+        for cal in (LINEAR, MAPPED):
+            for hs in ((-30, 50), (720, 150), (359.9, 100), (0, 0)):
+                h, s = correct_hs(hs, cal)
+                self.assertTrue(0 <= h < 360 and 0 <= s <= 100, (cal, hs, h, s))
+
+
+MAPPED = Calibration(hue_map=((0.0, 358.0, 100.0), (60.0, 10.0, 100.0), (120.0, 112.0, 96.0), (240.0, 240.0, 68.0)))
+
+
+class HueMapTest(unittest.TestCase):
+    def test_a_point_is_sent_as_measured(self):
+        self.assertEqual(correct_hs((120, 100), MAPPED), (112.0, 96.0))
+        self.assertEqual(correct_hs((240, 100), MAPPED), (240.0, 68.0))
+
+    def test_between_points_hue_takes_the_short_way_round(self):
+        h, s = correct_hs((30, 100), MAPPED)   # halfway from 358 to 10 is 4, not 184
+        self.assertAlmostEqual(h, 4.0, places=6)
+        self.assertEqual(s, 100.0)
+
+    def test_the_wrap_segment_after_the_last_point(self):
+        h, s = correct_hs((300, 100), MAPPED)   # halfway from 240 (at 240) to 358 (at 360)
+        self.assertAlmostEqual(h, 299.0, places=6)
+        self.assertAlmostEqual(s, 84.0, places=6)
+
+    def test_saturation_from_60_up_is_full_and_white_stays_white(self):
+        self.assertEqual(correct_hs((120, 60), MAPPED)[1], 96.0)
+        self.assertEqual(correct_hs((120, 0), MAPPED)[1], 0.0)
+        low, mid = correct_hs((120, 20), MAPPED)[1], correct_hs((120, 40), MAPPED)[1]
+        self.assertTrue(0 < low < mid < 96, (low, mid))
+
+    def test_hue_map_wins_over_linearise(self):
+        cal = Calibration(linearise=True, hue_map=MAPPED.hue_map)
+        self.assertEqual(correct_hs((120, 100), cal), (112.0, 96.0))
+
+
+class CalibratedPlanTest(unittest.TestCase):
+    def test_colour_payload_is_corrected_but_the_state_keeps_the_request(self):
+        payloads, state = plan_turn_on(LightState(True, 255, "color_temp", (0.0, 0.0), 2700), {"hs_color": (32, 70)}, LINEAR)
+        self.assertEqual([p for p, _ in payloads], [codec.hsv_payload(*correct_hs((32, 70), LINEAR), 100)])
+        self.assertNotEqual(payloads[0][0], codec.hsv_payload(32, 70, 100))
+        self.assertEqual(state.hs_color, (32.0, 70.0))
+
+    def test_brightness_only_in_colour_mode_resends_the_corrected_colour(self):
+        payloads, _ = plan_turn_on(LightState(True, 255, "hs", (32.0, 70.0), 2700), {"brightness": 128}, LINEAR)
+        self.assertEqual([p for p, _ in payloads], [codec.hsv_payload(*correct_hs((32, 70), LINEAR), 50)])
+
+    def test_white_uses_the_calibrated_range(self):
+        cal = Calibration(warm_k=2000, cold_k=7000)
+        payloads, state = plan_turn_on(LightState(True, 255, "hs", (0.0, 0.0), 2700), {"color_temp_kelvin": 2000}, cal)
+        self.assertEqual(payloads[0][0], codec.temp_payload(0))
+        self.assertEqual(state.color_temp_kelvin, 2000)
+        payloads, _ = plan_turn_on(state, {"color_temp_kelvin": 2700}, cal)
+        self.assertEqual(payloads[0][0], codec.temp_payload(codec.kelvin_to_temp(2700, 2000, 7000)))
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ Modes are Home Assistant's colour-mode strings ("hs", "color_temp"); kwargs use 
 
 from __future__ import annotations
 
+import colorsys
 from dataclasses import dataclass, replace
 
 from .codec import (
@@ -18,7 +19,76 @@ from .codec import (
     temp_payload,
 )
 
-WARM_K, COLD_K = 2700, 6500
+WARM_K, COLD_K = 2700, 6500   # default white range of a P1 RGBCW bulb
+
+
+@dataclass(frozen=True)
+class Calibration:
+    """How one bulb's LEDs differ from what Home Assistant asks for. The defaults change nothing.
+
+    Only the payload is corrected: the entity keeps showing the colour or temperature that was asked for.
+    - linearise: Home Assistant's hue/saturation is gamma-encoded (sRGB), while the bulb drives its LEDs linearly
+      from the HSV it gets, so mixed hues and mid saturations wash out. Linearising the RGB first undoes that.
+    - hue_map: measured (requested hue, hue to send, saturation to send) points, ascending by requested hue. When set
+      it replaces the linearisation: hue and full saturation are interpolated between the points (around the circle),
+      and lower requested saturations are scaled down from there.
+    - warm_k / cold_k: the colour temperatures DP 4 = 0 and DP 4 = 1000 really give.
+    """
+
+    linearise: bool = False
+    hue_map: tuple[tuple[float, float, float], ...] = ()
+    warm_k: int = WARM_K
+    cold_k: int = COLD_K
+
+
+NO_CALIBRATION = Calibration()
+
+# Requested saturation from which a hue_map bulb gets the point's full saturation: the hallway Zigbee bulbs render
+# 60 % as saturated as the GU10 at 100 % (measured 2026-12-21). Below it the scale follows the linearised saturation.
+FULL_SATURATION = 60.0
+
+
+def _srgb_to_linear(c: float) -> float:
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def _linear_saturation(sat: float) -> float:
+    """Saturation (0..1) of a gamma-encoded colour at this saturation (0..100), once its RGB is linearised."""
+    return 1.0 - _srgb_to_linear(1.0 - sat / 100)
+
+
+def _from_hue_map(hue: float, sat: float, points: tuple[tuple[float, float, float], ...]) -> tuple[float, float]:
+    n = len(points)
+    for i in range(n):
+        h1, out1, s1 = points[i]
+        h2, out2, s2 = points[(i + 1) % n]
+        if i == n - 1:
+            h2 += 360
+        x = hue if hue >= h1 else hue + 360
+        if h1 <= x <= h2:
+            t = (x - h1) / (h2 - h1) if h2 > h1 else 0.0
+            break
+    else:   # hue before the first point: the wrap segment from the last point
+        h1, out1, s1 = points[-1]
+        h2, out2, s2 = points[0]
+        t = (hue + 360 - h1) / (h2 + 360 - h1)
+    d_out = ((out2 - out1 + 180) % 360) - 180   # shortest way round
+    out_hue = (out1 + t * d_out) % 360
+    full = s1 + t * (s2 - s1)
+    scale = min(1.0, _linear_saturation(sat) / _linear_saturation(FULL_SATURATION))
+    return out_hue, max(0.0, min(100.0, full * scale))
+
+
+def correct_hs(hs: tuple[float, float], cal: Calibration) -> tuple[float, float]:
+    """The hue (degrees) and saturation (percent) to send so the bulb shows the colour Home Assistant asked for."""
+    hue, sat = float(hs[0]) % 360, max(0.0, min(100.0, float(hs[1])))
+    if cal.hue_map:
+        return _from_hue_map(hue, sat, cal.hue_map)
+    if not cal.linearise:
+        return hue, sat
+    rgb = tuple(_srgb_to_linear(c) for c in colorsys.hsv_to_rgb(hue / 360, sat / 100, 1.0))
+    h2, s2, _ = colorsys.rgb_to_hsv(*rgb)
+    return (h2 * 360 if s2 > 0 else hue), s2 * 100
 
 
 @dataclass(frozen=True)
@@ -30,8 +100,13 @@ class LightState:
     color_temp_kelvin: int
 
 
-def plan_turn_on(state: LightState, kwargs: dict) -> tuple[list[tuple[bytes, LightState]], LightState]:
-    """Return [(payload, state once that payload is sent), ...] and the final state."""
+def plan_turn_on(
+    state: LightState, kwargs: dict, cal: Calibration = NO_CALIBRATION
+) -> tuple[list[tuple[bytes, LightState]], LightState]:
+    """Return [(payload, state once that payload is sent), ...] and the final state.
+
+    Payloads carry the calibrated colour or temperature; the states keep what was asked for.
+    """
     out: list[tuple[bytes, LightState]] = []
     cur = state
     if not cur.is_on:
@@ -41,17 +116,17 @@ def plan_turn_on(state: LightState, kwargs: dict) -> tuple[list[tuple[bytes, Lig
     if "hs_color" in kwargs:
         hs = (float(kwargs["hs_color"][0]), float(kwargs["hs_color"][1]))
         cur = replace(cur, color_mode="hs", hs_color=hs, brightness=brightness)
-        out.append((hsv_payload(*hs, brightness_to_percent(brightness)), cur))
+        out.append((hsv_payload(*correct_hs(hs, cal), brightness_to_percent(brightness)), cur))
     elif "color_temp_kelvin" in kwargs:
         kelvin = int(kwargs["color_temp_kelvin"])
         cur = replace(cur, color_mode="color_temp", color_temp_kelvin=kelvin)
-        out.append((temp_payload(kelvin_to_temp(kelvin, WARM_K, COLD_K)), cur))
+        out.append((temp_payload(kelvin_to_temp(kelvin, cal.warm_k, cal.cold_k)), cur))
         cur = replace(cur, brightness=brightness)
         out.append((bright_payload(brightness_to_permille(brightness)), cur))
     elif "brightness" in kwargs:
         cur = replace(cur, brightness=brightness)
         if cur.color_mode == "hs":
-            out.append((hsv_payload(*cur.hs_color, brightness_to_percent(brightness)), cur))
+            out.append((hsv_payload(*correct_hs(cur.hs_color, cal), brightness_to_percent(brightness)), cur))
         else:
             cur = replace(cur, color_mode="color_temp")
             out.append((bright_payload(brightness_to_permille(brightness)), cur))

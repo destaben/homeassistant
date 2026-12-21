@@ -6,5 +6,5 @@
   "documentation": "https://github.com/destaben/homeassistant/blob/main/docs/tuya-beacon-p1.md",
   "iot_class": "assumed_state",
   "requirements": [],
-  "version": "0.2.0"
+  "version": "0.3.0"
 }

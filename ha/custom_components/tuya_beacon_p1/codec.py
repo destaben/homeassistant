@@ -187,8 +187,15 @@ def temp_payload(permille: float) -> bytes:
 
 
 def kelvin_to_temp(kelvin: float, warm_k: int, cold_k: int) -> int:
-    """Map a colour temperature to the DP 4 scale (warm_k -> 0, cold_k -> 1000)."""
-    return _clamp((kelvin - warm_k) * 1000 / (cold_k - warm_k), 0, 1000)
+    """Map a colour temperature to the DP 4 scale (warm_k -> 0, cold_k -> 1000), linear in mireds.
+
+    DP 4 sets the mix of the warm and the cold white LEDs, and a two-LED mix moves the colour temperature
+    roughly linearly in mireds (1e6 / K), not in kelvin (measured on the hallway GU10, 2026-12-21).
+    """
+    if kelvin <= 0:
+        return 0
+    warm, cold, mired = 1e6 / warm_k, 1e6 / cold_k, 1e6 / kelvin
+    return _clamp((warm - mired) * 1000 / (warm - cold), 0, 1000)
 
 
 def brightness_to_percent(brightness: float) -> int:

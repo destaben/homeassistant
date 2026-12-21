@@ -21,7 +21,7 @@ Recorded for Home Assistant `2026.12.2` (the image tag in [docker-compose.yaml](
 | Meshtastic | `meshtastic` | `meshtastic/home-assistant` | Integration | Marketplace | `v0.9.0` |
 | Moonraker | `moonraker` | `marcolivierarsenault/moonraker-home-assistant` | Integration | Marketplace | `1.15.1` |
 | Tapo: Cameras Control | `tapo_control` | `JurajNyiri/HomeAssistant-Tapo-Control` | Integration | Marketplace | `7.3.13` |
-| Tuya Beacon P1 | `tuya_beacon_p1` | this repository ([runbook](tuya-beacon-p1.md)) | Integration | Repo copy | `0.2.0` |
+| Tuya Beacon P1 | `tuya_beacon_p1` | this repository ([runbook](tuya-beacon-p1.md)) | Integration | Repo copy | `0.3.0` |
 | Xiaomi Miot | `xiaomi_miot` | `al-one/hass-xiaomi-miot` | Integration | Marketplace | `v1.1.6` |
 | Xiaomi Vacuum Map Card | `/local/community/lovelace-xiaomi-vacuum-map-card/` | `PiotrMachowski/lovelace-xiaomi-vacuum-map-card` | Dashboard plugin | Marketplace | `v2.4.1` |
 

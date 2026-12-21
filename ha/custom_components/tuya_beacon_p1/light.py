@@ -31,9 +31,9 @@ from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
 from .codec import CMD_DP_SET, COMPANY_ID, MAX_SEQUENCE, onoff_payload, parse_mac
 from .controller import ADVERTISE_SECONDS, BeaconController, Device, SnReplyWatcher
 from .mgmt import ControlSocket, adapter_index, add_advertising
-from .planner import COLD_K, WARM_K, LightState, plan_turn_on
+from .planner import COLD_K, WARM_K, Calibration, LightState, plan_turn_on
 from .seqstore import SeqStore
-from .validation import check_adapter, check_local_key, check_mac
+from .validation import check_adapter, check_hue_map, check_local_key, check_mac, check_white_range
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -42,6 +42,9 @@ CONF_ADAPTER = "adapter"
 CONF_INSTANCE = "instance"
 CONF_LOCAL_KEY = "local_key"
 CONF_INITIAL_SEQUENCE = "initial_sequence"
+CONF_COLOUR_CORRECTION = "colour_correction"
+CONF_HUE_MAP = "hue_map"
+CONF_WHITE_RANGE = "white_range_kelvin"
 SEQ_FILE = "tuya_beacon_p1.seq.json"
 # A new advert replaces the previous one on the same instance. One second on air is enough for one bulb to catch
 # a frame, so every frame to a bulb waits until this long after the previous one, across calls too.
@@ -63,6 +66,8 @@ def _wrap(check):
 _mac = _wrap(check_mac)
 _local_key = _wrap(check_local_key)
 _adapter = _wrap(check_adapter)
+_hue_map = _wrap(check_hue_map)
+_white_range = _wrap(check_white_range)
 
 
 DEVICE_SCHEMA = probatio.Schema(
@@ -73,6 +78,9 @@ DEVICE_SCHEMA = probatio.Schema(
         probatio.Optional(CONF_INITIAL_SEQUENCE, default=0): probatio.All(
             probatio.Coerce(int), probatio.Range(min=0, max=MAX_SEQUENCE)
         ),
+        probatio.Optional(CONF_COLOUR_CORRECTION, default=True): cv.boolean,
+        probatio.Optional(CONF_HUE_MAP, default=[]): _hue_map,
+        probatio.Optional(CONF_WHITE_RANGE, default=[WARM_K, COLD_K]): _white_range,
     }
 )
 
@@ -108,6 +116,12 @@ async def async_setup_platform(
                 key=dev[CONF_LOCAL_KEY].encode("ascii"),
                 initial_sequence=dev[CONF_INITIAL_SEQUENCE],
             ),
+            Calibration(
+                linearise=dev[CONF_COLOUR_CORRECTION],
+                hue_map=tuple(tuple(p) for p in dev[CONF_HUE_MAP]),
+                warm_k=dev[CONF_WHITE_RANGE][0],
+                cold_k=dev[CONF_WHITE_RANGE][1],
+            ),
         )
         for dev in config[CONF_DEVICES]
     )
@@ -119,19 +133,20 @@ class TuyaBeaconP1Light(LightEntity, RestoreEntity):
     _attr_assumed_state = True
     _attr_color_mode = ColorMode.COLOR_TEMP
     _attr_supported_color_modes = {ColorMode.HS, ColorMode.COLOR_TEMP}
-    _attr_min_color_temp_kelvin = WARM_K
-    _attr_max_color_temp_kelvin = COLD_K
     _attr_should_poll = False
 
-    def __init__(self, controller: BeaconController, device: Device) -> None:
+    def __init__(self, controller: BeaconController, device: Device, calibration: Calibration) -> None:
         self._controller = controller
         self._device = device
+        self._cal = calibration
+        self._attr_min_color_temp_kelvin = calibration.warm_k
+        self._attr_max_color_temp_kelvin = calibration.cold_k
         self._attr_name = device.name
         self._attr_unique_id = f"{DOMAIN}_{device.mac.hex()}"
         self._attr_is_on = None
         self._attr_brightness = 255
         self._attr_hs_color = (0.0, 0.0)
-        self._attr_color_temp_kelvin = WARM_K
+        self._attr_color_temp_kelvin = calibration.warm_k
         self._watcher = SnReplyWatcher(device)
         self._send_lock = asyncio.Lock()   # one change at a time: frames of two calls never interleave
         self._last_frame = 0.0
@@ -153,7 +168,10 @@ class TuyaBeaconP1Light(LightEntity, RestoreEntity):
             if attrs.get(ATTR_HS_COLOR):
                 self._attr_hs_color = tuple(attrs[ATTR_HS_COLOR])
             if attrs.get(ATTR_COLOR_TEMP_KELVIN):
-                self._attr_color_temp_kelvin = int(attrs[ATTR_COLOR_TEMP_KELVIN])
+                # clamped: the calibrated range may have changed since the state was saved
+                self._attr_color_temp_kelvin = max(
+                    self._cal.warm_k, min(self._cal.cold_k, int(attrs[ATTR_COLOR_TEMP_KELVIN]))
+                )
         self.async_on_remove(
             bluetooth.async_register_callback(
                 self.hass,
@@ -185,7 +203,7 @@ class TuyaBeaconP1Light(LightEntity, RestoreEntity):
             int(self._attr_brightness or 255),
             str(self._attr_color_mode),
             tuple(self._attr_hs_color or (0.0, 0.0)),
-            int(self._attr_color_temp_kelvin or WARM_K),
+            int(self._attr_color_temp_kelvin or self._cal.warm_k),
         )
 
     def _apply(self, state: LightState) -> None:
@@ -236,7 +254,7 @@ class TuyaBeaconP1Light(LightEntity, RestoreEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         keys = {k: kwargs[k] for k in (ATTR_BRIGHTNESS, ATTR_HS_COLOR, ATTR_COLOR_TEMP_KELVIN) if k in kwargs}
-        await self._async_change(lambda state: plan_turn_on(state, keys)[0])
+        await self._async_change(lambda state: plan_turn_on(state, keys, self._cal)[0])
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self._async_change(lambda state: [(onoff_payload(False), replace(state, is_on=False))])

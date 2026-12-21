@@ -10,7 +10,8 @@ Smart Life stays installed only to pair new bulbs and obtain their key. Home Ass
 
 ## What It Does
 
-- One `light` entity per configured bulb with on/off, colour (`hs`), white (`color_temp`, 2700-6500 K) and brightness.
+- One `light` entity per configured bulb with on/off, colour (`hs`), white (`color_temp`, 2700-6500 K unless
+  calibrated) and brightness. Colours and temperatures can be calibrated per bulb (see [Colour Calibration](#colour-calibration)).
   A change that needs several DPs (switching on, then a colour) is sent as one advert per DP. Each advert is queued
   for 3 seconds but the next one replaces it: one second on air is enough for a single bulb, so every frame to a bulb
   waits until 1 second after the previous one (also across calls, which never interleave). The 3-second rule in the
@@ -80,6 +81,9 @@ light:
         mac: !secret tuya_beacon_gu10_pasillo_mac
         local_key: !secret tuya_beacon_gu10_pasillo_local_key
         initial_sequence: 10140
+        colour_correction: true          # optional, default true: linearise hue/saturation before sending
+        hue_map: []                      # optional, measured [requested hue, hue to send, saturation to send] points
+        white_range_kelvin: [2700, 6500] # optional, the temperatures DP 4 = 0 and DP 4 = 1000 really give
 ```
 
 The MAC and the `localKey` live only in the untracked `ha/secrets.yaml` (placeholders in
@@ -143,6 +147,46 @@ white seen through the hallway camera):
 Work mode (DP 2), scenes (DP 12) and music (DP 13) also exist in the SDK but are not used. To check another DP,
 capture Smart Life commands with `btmon` while changing one setting at a time and decrypt them offline. Using the app
 moves the bulb's counter forward; the next Home Assistant command is then rejected once and resynced automatically.
+
+## Colour Calibration
+
+Home Assistant's hue/saturation is gamma-encoded (sRGB). Zigbee bulbs get it as `xy` and render it in their own
+gamut, but a P1 bulb drives its LEDs linearly from the HSV it receives, so mixed hues and mid saturations wash out
+(the hallway GU10 showed the warm amber of the welcome light show, `hs [32, 70]`, as nearly white) and a strong green
+LED pulls yellows towards green. The integration corrects only what it sends; the entity keeps showing the colour or
+temperature that was asked for.
+
+- `colour_correction` (default `true`) converts the requested colour to RGB, linearises it and converts it back to
+  hue/saturation. Pure red, green and blue are unchanged. This is the generic fix for a bulb nobody has calibrated.
+- `hue_map` replaces that with measured points `[requested hue, hue to send, saturation to send]` (two or more,
+  ascending requested hue). Hue and saturation are interpolated between points, around the circle the short way.
+  Requested saturations of 60 % and above get the point's saturation; lower ones are scaled down along the
+  linearised saturation, so 0 % stays white.
+- `white_range_kelvin` is the colour temperature the bulb really shows at DP 4 = 0 and DP 4 = 1000. Temperatures in
+  between are mapped linearly in mireds (1e6 / K), which is how a mix of a warm and a cold LED behaves; the entity's
+  minimum and maximum follow this range.
+
+How the hallway GU10 values were found (2026-12-21, camera `2f13`): the GU10 and a neighbouring Zigbee bulb on alone,
+both in one frame, everything else off. Each bulb's region is the set of pixels it lights at least four times more
+than the other. The camera's automatic white balance is per frame, so only the ratio of the two regions within a frame
+is compared, relative to a reference frame with both at 6329 K (where they look identical). For each reference colour
+or temperature on the Zigbee bulb, the GU10 value was searched until the ratio matched the reference. Measuring the
+bulbs in separate frames, or only the ceiling ring around each bulb, does not work: the white balance follows the
+dominant light and the nearer bulb floods the ring of the other.
+
+Hallway GU10 results, in `ha/configuration.yaml`:
+
+- White: the GU10 at the old 2700-6500 K mapping matched the Zigbee bulbs at 2200→3450, 2700→4460, 3500→5250,
+  4500→5850, 5500→6150 and 6329→6329 K. A straight line in mireds through those points gives 1840-6720 K, within
+  11 mireds of every point (too little to see). 2700 K was measured twice, in two camera positions: 4425 and 4500.
+- Colour: the Zigbee bulbs render hues 0-30 as red and 60 (yellow) as an orange, while the GU10 has a strong green
+  LED, so its warm hues have to be squeezed into 358-10. Blue needs less saturation (68 %). At 60 % saturation the
+  Zigbee bulbs still needed the GU10 at full saturation (100 % for red, orange and yellow, 87 % for green and 67 %
+  for blue, close to the 96 % and 68 % of their points), so every hue gets its point's saturation from 60 % up. The worst points are pure red (the GU10 red is not as
+  deep as the Zigbee red, pure red is the closest it gets) and magenta 300, the least certain point.
+
+To calibrate another bulb, repeat this with a camera that sees it next to a Zigbee bulb, then set the three options
+in its `devices:` entry and restart Home Assistant.
 
 ## Rollback
 

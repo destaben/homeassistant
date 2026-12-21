@@ -211,6 +211,20 @@ light:
         mac: !secret tuya_beacon_gu10_pasillo_mac
         local_key: !secret tuya_beacon_gu10_pasillo_local_key
         initial_sequence: 10140
+        # Calibrated against the hallway Zigbee bulbs with camera 2f13 on 2026-12-21
+        # (docs/tuya-beacon-p1.md, Colour Calibration): [requested hue, hue to send, saturation to send].
+        hue_map:
+          - [0, 358, 100]
+          - [15, 359, 100]
+          - [30, 359, 100]
+          - [45, 5, 100]
+          - [60, 10, 100]
+          - [90, 53, 100]
+          - [120, 112, 96]
+          - [180, 196, 92]
+          - [240, 240, 68]
+          - [300, 320, 90]
+        white_range_kelvin: [1840, 6720]
 
   # Whole hallway (homelab-infra#52): the six Zigbee2MQTT bulbs and the Bluetooth GU10, in the
   # order of the old numbered endpoints light_1..light_7. On when any member is on; the GU10
