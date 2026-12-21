@@ -157,7 +157,8 @@ Source: [`ha/configuration.yaml`](../ha/configuration.yaml) and
 
 - Recent public activity is shifted through five helpers after a configured
   Meshtastic event passes channel, sender-availability, and non-empty-message
-  checks. Stored messages are length-limited and sanitized into JSON.
+  checks. Stored messages are JSON-encoded (UTF-8, no HTML escaping) and
+  shortened in 20-character steps until the JSON fits the 255-character helper.
 - Each channel's latest message goes to a `meshtastic_last_*` helper, read by
   the `Meshtastic Last *` template sensors: Bots and Test from the
   `meshtastic_message_log` event, MediumFast, Iberia and Zaragoza from the

@@ -906,12 +906,11 @@
   - condition: template
     value_template: >-
       {% set p = trigger.event.data.data %}
-      {{ p.decoded is defined and p.decoded.portnum == 'TEXT_MESSAGE_APP' and p.to == 4294967295 and not p.get('pkiEncrypted', false) and p.decoded.payload is string and p.get('channel', 0) in [0, 1, 4] }}
+      {{ p.decoded is defined and p.decoded.portnum == 'TEXT_MESSAGE_APP' and p.to == 4294967295 and not p.get('pkiEncrypted', false) and p.decoded.payload is string and (p.decoded.payload | length) > 0 and p.get('channel', 0) in [0, 1, 4] }}
   actions:
   - variables:
       p: "{{ trigger.event.data.data }}"
       ch: "{{ p.get('channel', 0) }}"
-      text: "{{ p.decoded.payload | base64_decode }}"
   - choose:
     - conditions:
         - condition: template
@@ -927,7 +926,7 @@
               {%- set timestamp = now().isoformat() -%}
               {%- set hop_start = p.get('hopStart') -%}
               {%- set hop_limit = p.get('hopLimit', 0) -%}
-              {%- set ns = namespace(m=text[:100]) -%}
+              {%- set ns = namespace(m=(p.decoded.payload | base64_decode)[:100]) -%}
               {#- input_text holds 255 characters: shorten the message until the JSON fits -#}
               {%- for _ in range(10) -%}
                 {%- if ({'message': ns.m, 'node_id': node_id, 'timestamp': timestamp, 'hop_start': hop_start, 'hop_limit': hop_limit} | to_json | length) > 255 -%}{%- set ns.m = ns.m[:-20] -%}{%- endif -%}
@@ -947,7 +946,7 @@
               {%- set timestamp = now().isoformat() -%}
               {%- set hop_start = p.get('hopStart') -%}
               {%- set hop_limit = p.get('hopLimit', 0) -%}
-              {%- set ns = namespace(m=text[:100]) -%}
+              {%- set ns = namespace(m=(p.decoded.payload | base64_decode)[:100]) -%}
               {#- input_text holds 255 characters: shorten the message until the JSON fits -#}
               {%- for _ in range(10) -%}
                 {%- if ({'message': ns.m, 'node_id': node_id, 'timestamp': timestamp, 'hop_start': hop_start, 'hop_limit': hop_limit} | to_json | length) > 255 -%}{%- set ns.m = ns.m[:-20] -%}{%- endif -%}
@@ -967,7 +966,7 @@
               {%- set timestamp = now().isoformat() -%}
               {%- set hop_start = p.get('hopStart') -%}
               {%- set hop_limit = p.get('hopLimit', 0) -%}
-              {%- set ns = namespace(m=text[:100]) -%}
+              {%- set ns = namespace(m=(p.decoded.payload | base64_decode)[:100]) -%}
               {#- input_text holds 255 characters: shorten the message until the JSON fits -#}
               {%- for _ in range(10) -%}
                 {%- if ({'message': ns.m, 'node_id': node_id, 'timestamp': timestamp, 'hop_start': hop_start, 'hop_limit': hop_limit} | to_json | length) > 255 -%}{%- set ns.m = ns.m[:-20] -%}{%- endif -%}
