@@ -38,7 +38,7 @@ Do not run a restore host against the production Zigbee coordinator or network u
    yamllint -c .yamllint.yml \
      ha/configuration.yaml ha/automations.yaml ha/scripts.yaml \
      ha/scenes.yaml ha/ui-lovelace.yaml ha/secrets.yaml.example \
-     docker-compose.yaml .yamllint.yml .github/workflows/*.yml
+     docker-compose.yaml .yamllint.yml .github/workflows/*.yml .github/ISSUE_TEMPLATE/*.yml
    docker compose config --quiet
    ```
 

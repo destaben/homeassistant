@@ -298,7 +298,7 @@ jobs:
 # a valid flag, and `claude-haiku-5-5` is a valid model id. Re-check them
 # before relying on this workflow later; the action may have moved on. On
 # 2026-11-08 the `env` expansion in `with:` and the `execution_file` output
-# were also seen working on this repo's runs (docs/decisions/0002).
+# were also seen working on this repo's runs (https://github.com/destaben/dotclaude/blob/main/docs/decisions/0002-cost-and-quota.md).
 #
 # To reuse this in a DIFFERENT repo: this file itself (project-specific CI)
 # and .claude/agents/{bug-hunter,documenter}.md + .claude/skills/release-policy/

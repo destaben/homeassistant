@@ -9,7 +9,8 @@ on:
       - "docker-compose.yaml"
       - "mosquitto/config/mosquitto.conf"
       - ".yamllint.yml"
-      - ".github/workflows/validate.yml"
+      - ".github/workflows/**"
+      - ".github/ISSUE_TEMPLATE/**"
       - "ha/secrets.yaml.example"
       - "ha/custom_components/tuya_beacon_p1/**"
       - "tests/**"
@@ -39,7 +40,8 @@ jobs:
             ha/secrets.yaml.example \
             docker-compose.yaml \
             .yamllint.yml \
-            .github/workflows/*.yml
+            .github/workflows/*.yml \
+            .github/ISSUE_TEMPLATE/*.yml
 
   docker-compose-validate:
     name: Docker Compose Validate

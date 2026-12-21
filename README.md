@@ -55,7 +55,7 @@ pip install yamllint
 yamllint -c .yamllint.yml \
   ha/configuration.yaml ha/automations.yaml ha/scripts.yaml \
   ha/scenes.yaml ha/ui-lovelace.yaml ha/secrets.yaml.example \
-  docker-compose.yaml .yamllint.yml .github/workflows/*.yml
+  docker-compose.yaml .yamllint.yml .github/workflows/*.yml .github/ISSUE_TEMPLATE/*.yml
 python -m unittest discover -s tests -t .
 docker compose config --quiet
 ```
@@ -80,7 +80,7 @@ pip install yamllint
 yamllint -c .yamllint.yml \
   ha/configuration.yaml ha/automations.yaml ha/scripts.yaml \
   ha/scenes.yaml ha/ui-lovelace.yaml ha/secrets.yaml.example \
-  docker-compose.yaml .yamllint.yml .github/workflows/*.yml
+  docker-compose.yaml .yamllint.yml .github/workflows/*.yml .github/ISSUE_TEMPLATE/*.yml
 docker compose config --quiet
 docker compose pull
 docker compose up -d
