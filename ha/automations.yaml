@@ -578,9 +578,12 @@
   triggers:
   - entity_id:
     - sensor.xiaomi_robot_vacuum_x20_low_water_warning
-    # not_to also keeps attribute-only updates from re-triggering
+    # not_to also keeps attribute-only updates from re-triggering; not_from keeps a reconnect from repeating the alert
     not_to:
     - no_warning
+    - unknown
+    - unavailable
+    not_from:
     - unknown
     - unavailable
     trigger: state
