@@ -47,6 +47,21 @@ input_boolean:
   alarm_silent_arm:
     name: Alarm Silent Arm
 
+input_select:
+  # Light show running now (scripts light_show_start / light_show_stop); read by the "Casa" floor-plan dashboard.
+  light_show:
+    name: Light show
+    icon: mdi:party-popper
+    initial: ninguno
+    options:
+      - ninguno
+      - arcoiris
+      - bienvenida
+      - aurora
+      - fuego
+      - fiesta
+      - atardecer
+
 input_text:
   meshtastic_public_recent_activity_1:
     name: Meshtastic Public Recent Activity 1
