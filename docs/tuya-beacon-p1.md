@@ -162,9 +162,11 @@ temperature that was asked for.
   ascending requested hue). Hue and saturation are interpolated between points, around the circle the short way.
   Requested saturations of 60 % and above get the point's saturation; lower ones are scaled down along the
   linearised saturation, so 0 % stays white.
-- `white_range_kelvin` is the colour temperature the bulb really shows at DP 4 = 0 and DP 4 = 1000. Temperatures in
-  between are mapped linearly in mireds (1e6 / K), which is how a mix of a warm and a cold LED behaves; the entity's
+- `white_range_kelvin` is the colour temperature the bulb really shows at DP 4 = 0 and DP 4 = 1000; the entity's
   minimum and maximum follow this range.
+- Temperatures between the two ends are mapped linearly in mireds (1e6 / K), which is how a mix of a warm and a cold
+  LED behaves. This applies to every bulb since version 0.3.0, including ones without `white_range_kelvin`: an
+  uncalibrated bulb asked for 4600 K now gets DP 4 = 707 instead of the old kelvin-linear 500.
 
 How the hallway GU10 values were found (2026-12-21, camera `2f13`): the GU10 and a neighbouring Zigbee bulb on alone,
 both in one frame, everything else off. Each bulb's region is the set of pixels it lights at least four times more
@@ -181,8 +183,9 @@ Hallway GU10 results, in `ha/configuration.yaml`:
   11 mireds of every point (too little to see). 2700 K was measured twice, in two camera positions: 4425 and 4500.
 - Colour: the Zigbee bulbs render hues 0-30 as red and 60 (yellow) as an orange, while the GU10 has a strong green
   LED, so its warm hues have to be squeezed into 358-10. Blue needs less saturation (68 %). At 60 % saturation the
-  Zigbee bulbs still needed the GU10 at full saturation (100 % for red, orange and yellow, 87 % for green and 67 %
-  for blue, close to the 96 % and 68 % of their points), so every hue gets its point's saturation from 60 % up. The worst points are pure red (the GU10 red is not as
+  Zigbee bulbs still needed the GU10 at 100 % for red, orange and yellow, 87 % for green and 67 % for blue. The
+  integration deliberately uses one rule for every hue, each point's own saturation from 60 % up, so green at 60 % is
+  sent at 96 %, nine points above that measurement; a per-saturation table was not worth it for one point. The worst points are pure red (the GU10 red is not as
   deep as the Zigbee red, pure red is the closest it gets) and magenta 300, the least certain point.
 
 To calibrate another bulb, repeat this with a camera that sees it next to a Zigbee bulb, then set the three options

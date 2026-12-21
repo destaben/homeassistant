@@ -24,7 +24,8 @@ WARM_K, COLD_K = 2700, 6500   # default white range of a P1 RGBCW bulb
 
 @dataclass(frozen=True)
 class Calibration:
-    """How one bulb's LEDs differ from what Home Assistant asks for. The defaults change nothing.
+    """How one bulb's LEDs differ from what Home Assistant asks for. The defaults leave colours as asked;
+    whites always map linearly in mireds between warm_k and cold_k (codec.kelvin_to_temp).
 
     Only the payload is corrected: the entity keeps showing the colour or temperature that was asked for.
     - linearise: Home Assistant's hue/saturation is gamma-encoded (sRGB), while the bulb drives its LEDs linearly
