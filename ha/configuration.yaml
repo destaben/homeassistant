@@ -372,12 +372,16 @@ template:
         attributes:
           node_id: "{% set raw = states('input_text.meshtastic_last_iberia') %}{{ (raw | from_json).node_id if raw.startswith('{') else none }}"
           timestamp: "{% set raw = states('input_text.meshtastic_last_iberia') %}{{ (raw | from_json).timestamp if raw.startswith('{') else none }}"
+          hop_start: "{% set raw = states('input_text.meshtastic_last_iberia') %}{{ (raw | from_json).hop_start if raw.startswith('{') else none }}"
+          hop_limit: "{% set raw = states('input_text.meshtastic_last_iberia') %}{{ (raw | from_json).hop_limit if raw.startswith('{') else none }}"
       - name: "Meshtastic Last Mediumfast"
         unique_id: meshtastic_last_mediumfast
         state: "{% set raw = states('input_text.meshtastic_last_mediumfast') %}{{ (raw | from_json).message if raw.startswith('{') else 'unavailable' }}"
         attributes:
           node_id: "{% set raw = states('input_text.meshtastic_last_mediumfast') %}{{ (raw | from_json).node_id if raw.startswith('{') else none }}"
           timestamp: "{% set raw = states('input_text.meshtastic_last_mediumfast') %}{{ (raw | from_json).timestamp if raw.startswith('{') else none }}"
+          hop_start: "{% set raw = states('input_text.meshtastic_last_mediumfast') %}{{ (raw | from_json).hop_start if raw.startswith('{') else none }}"
+          hop_limit: "{% set raw = states('input_text.meshtastic_last_mediumfast') %}{{ (raw | from_json).hop_limit if raw.startswith('{') else none }}"
       - name: "Meshtastic Last Test"
         unique_id: meshtastic_last_test
         state: "{% set raw = states('input_text.meshtastic_last_test') %}{{ (raw | from_json).message if raw.startswith('{') else 'unavailable' }}"
@@ -390,3 +394,5 @@ template:
         attributes:
           node_id: "{% set raw = states('input_text.meshtastic_last_zaragoza') %}{{ (raw | from_json).node_id if raw.startswith('{') else none }}"
           timestamp: "{% set raw = states('input_text.meshtastic_last_zaragoza') %}{{ (raw | from_json).timestamp if raw.startswith('{') else none }}"
+          hop_start: "{% set raw = states('input_text.meshtastic_last_zaragoza') %}{{ (raw | from_json).hop_start if raw.startswith('{') else none }}"
+          hop_limit: "{% set raw = states('input_text.meshtastic_last_zaragoza') %}{{ (raw | from_json).hop_limit if raw.startswith('{') else none }}"
