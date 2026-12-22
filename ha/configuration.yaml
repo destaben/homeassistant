@@ -37,7 +37,7 @@ logbook:
 history:
 recorder:
   auto_purge: true
-  purge_keep_days: 14
+  purge_keep_days: 7
 
 shell_command:
   # Also sweeps the old public folder (/config/www/snapshots), so photos left there by earlier versions still expire.
