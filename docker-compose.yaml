@@ -6,7 +6,8 @@ services:
       - ./ha:/config
       - /etc/localtime:/etc/localtime:ro
       - /run/dbus:/run/dbus:ro
-    # No USB devices: /dev/ttyUSB0 is the Zigbee coordinator, which only Zigbee2MQTT may open (no ZHA here).
+    # No USB devices: the Zigbee coordinator (/dev/ttyUSB0 on the host, the by-id path mapped into zigbee2mqtt
+    # below) may only be opened by Zigbee2MQTT (no ZHA here).
     cap_add:
       - NET_ADMIN
       - NET_RAW
