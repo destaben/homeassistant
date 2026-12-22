@@ -90,7 +90,7 @@ input_select:
       - musica
 
 # The «Música» light show uses Color Extractor, a core integration set up from Settings → Devices & Services (its YAML
-# key was removed upstream; an entry exists since 2026-12-22, see docs/custom-integrations.md).
+# key was removed upstream; the entry was added on 2026-12-22).
 
 input_datetime:
   # Last time the cat detector saw Charmander (faceid.charmander_seen); read by the Charmander sensors.
