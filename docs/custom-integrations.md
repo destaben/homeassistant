@@ -20,7 +20,7 @@ Recorded for Home Assistant `2026.12.2` (the image tag in [docker-compose.yaml](
 | Meross LAN | `meross_lan` | `krahabb/meross_lan` | Integration | Marketplace | `v6.0.4` |
 | Meshtastic | `meshtastic` | `meshtastic/home-assistant` | Integration | Marketplace | `v0.9.0` |
 | Moonraker | `moonraker` | `marcolivierarsenault/moonraker-home-assistant` | Integration | Marketplace | `1.15.1` |
-| Tapo: Cameras Control | `tapo_control` | `JurajNyiri/HomeAssistant-Tapo-Control` | Integration | Marketplace | `7.3.13` |
+| Tapo: Cameras Control | `tapo_control` | `JurajNyiri/HomeAssistant-Tapo-Control` | Integration | Marketplace | `7.4.0` |
 | Tuya Beacon P1 | `tuya_beacon_p1` | this repository ([runbook](tuya-beacon-p1.md)) | Integration | Repo copy | `0.3.1` |
 | Xiaomi Miot | `xiaomi_miot` | `al-one/hass-xiaomi-miot` | Integration | Marketplace | `v1.1.6` |
 | Xiaomi Vacuum Map Card | `/local/community/lovelace-xiaomi-vacuum-map-card/` | `PiotrMachowski/lovelace-xiaomi-vacuum-map-card` | Dashboard plugin | Marketplace | `v2.4.1` |
@@ -45,3 +45,14 @@ The Bluetti BT manifest reports `0.2.2`; the Marketplace release is `0.2.3`. Use
 
 Install the versions in the table. For Marketplace items, use **Add from link** for anything missing from the catalog
 and pick the pinned release. Browser Mod setup steps are in the [README](../README.md).
+
+## Tapo 7.4.0 notes (checked 2026-12-22)
+- ONVIF events were reworked: detection sensors are created from the topics a camera advertises, and more appear the
+  first time a camera reports one (`tapo_control_onvif_event` carries the raw events). Each camera has an
+  **ONVIF connection** diagnostic entity with the transport and advertised topics.
+- Pet detection arrives only if the camera sends it over ONVIF (`TPSmartEvent` with `IsPet`). The salon C210
+  (firmware 1.5.5) advertises motion, people, line crossing, intrusion, tamper and TPSmartEvent, but sent no pet event
+  in the first 16 hours (3,061 events: motion and people only) and exposes no pet-detection setting
+  (`getPetDetection` unsupported), so no Pet Detection sensor exists. The despacho C200 advertises motion only.
+  Charmander keeps being detected by the local cat detector (`faceid.charmander_seen`).
+
