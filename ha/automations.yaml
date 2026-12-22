@@ -12,7 +12,9 @@
   id: 85d5859e1db641a1888261c7e50bc843
 - id: meshtastic_public_recent_activity
   alias: meshtastic.public_recent_activity
-  description: Store the five most recent sanitized MediumFast messages for the public lab API.
+  description: >-
+    Store the five most recent MediumFast messages (length-limited JSON) for the public lab API. The API returns them
+    as JSON; whoever renders them must escape the text.
   triggers:
   - trigger: event
     event_type: meshtastic_api_text_message
