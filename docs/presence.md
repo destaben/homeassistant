@@ -15,7 +15,7 @@ is treated as a GPS error; farther away the Wi-Fi reading is ignored because it 
   `wifi_home` true means the Wi-Fi corrected the GPS (or was ignored, if `distance_km` >= 0.5).
 - Used by `entry.motion`, `home.empty`, `presence.alarm_disarm`, `presence.restore_on_arrival`, `night.arm_alarm`,
   `alarm.disarm_morning`, `alarm.disarm_when_phone_unplugged_morning`, `alarm.person_detected` and
-  `alarm.person_described`. The dashboard still shows the raw `person.*` entities.
+  `alarm.person_described`.
 - Known limit: a stale home SSID is only caught once GPS puts the phone 0.5 km or more away. Review `wifi_home`
   against reality after enabling the sensors.
 

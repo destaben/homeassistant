@@ -44,7 +44,7 @@ Do not run a restore host against the production Zigbee coordinator or network u
 
 7. Install the custom integrations and plugins first (step 9) when they are required to load the restored configuration. From `/opt/homeassistant`, start the restored stack with `docker compose pull`, `docker compose up -d`, and `docker compose ps`. Do not start or restart the production deployment merely to test this document.
 8. In Home Assistant, run **Developer Tools → YAML → Check configuration** before any production reload or restart.
-9. Install the custom integrations and plugins at the versions in [custom-integrations.md](custom-integrations.md). Restore and configure Browser Mod if camera popups are required: install the approved version, add the integration, restart through the approved process, and register each browser. The dashboard uses Browser Mod at runtime but it is intentionally not tracked.
+9. Install the custom integrations and plugins at the versions in [custom-integrations.md](custom-integrations.md). Browser Mod is installed but no dashboard uses it since «Principal» was removed (2026-12-22); it is intentionally not tracked.
 
 ## Post-Restore Verification
 
@@ -55,7 +55,7 @@ Verify these outcomes in the restored environment before treating it as ready:
 - The Zigbee coordinator is detected at the verified path and expected devices are available.
 - Home Assistant resolves the entities referenced by automations, scripts, and TTS announcements.
 - The alarm starts disabled until an owner confirms the current door/window contacts, presence states, and phone charging states.
-- Camera popups, snapshot storage cleanup, alarm notifications, and TTS announcements work as intended.
+- Snapshot storage cleanup, alarm notifications, and TTS announcements work as intended.
 
 Record the restore date, configuration revision, backup revision, failures, and follow-up work in the operational record. A successful YAML or Compose validation does not prove live hardware, credentials, integrations, or entity registries were restored correctly.
 

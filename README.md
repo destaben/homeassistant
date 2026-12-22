@@ -34,7 +34,7 @@ The Zigbee2MQTT data directory and live Home Assistant state are deployment data
 
 ## Dashboards
 
-The only dashboard is «Casa», the 3D floor-plan dashboard generated and released from homelab-infra (`floorplan/`); it is the default dashboard. The former YAML dashboard «Principal» (`ha/ui-lovelace.yaml` and the `lovelace:` block of `ha/configuration.yaml`) was removed on 2026-12-22; to bring it back, restore both from the Git history and restart Home Assistant.
+The only dashboard is «Casa», the 3D floor-plan dashboard generated and released from homelab-infra (`floorplan/`); it is the default dashboard. The former YAML dashboard «Principal» (`ha/ui-lovelace.yaml` and the `lovelace:` block of `ha/configuration.yaml`) was removed on 2026-12-22; to bring it back, restore both from the Git history and restart Home Assistant. The default dashboard is a live setting (Settings → Dashboards), set to «Casa» when «Principal» was removed; set it again on any rebuild.
 
 Browser Mod is installed locally as a custom integration in `ha/custom_components/browser_mod/`, which is intentionally ignored by Git. Its camera popups were used only by «Principal», so no dashboard uses it now; it stays installed. Every custom integration and dashboard plugin, with its source and pinned version, is listed in [docs/custom-integrations.md](docs/custom-integrations.md). After installing or updating it, restart Home Assistant, add **Browser Mod** in **Settings → Devices & Services**, restart once more, and register the browser in its Browser Mod panel before testing camera popups. This runtime setup is not established by the tracked YAML alone.
 
