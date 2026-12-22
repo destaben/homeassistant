@@ -51,7 +51,7 @@ defines these configuration-owned capabilities:
   and tomorrow's daily forecast from `weather.casa` every 30 minutes.
 - Three automations use the Gemini AI Task entity: `alarm.person_described`
   (scene description to both phones while the alarm is on, never identity),
-  `ender.ai_failure_watch` (printer webcam check every 10 minutes while
+  `ender.ai_failure_watch` (despacho camera check every 10 minutes while
   printing, notification only) and `ha.weekly_ai_audit` (below). Each one has
   a fallback or skips its message if Gemini fails. Spoken summaries are on
   demand only.
@@ -66,7 +66,7 @@ defines these configuration-owned capabilities:
   laptops) are left out of the unavailable list, because being offline is
   normal for them.
 - The printer alerts (`smoke.printing_alert`, `ender.print_complete_snapshot`)
-  take their photo from `camera.ender_3_v3_se_webcam` with
+  take their photo from the despacho camera (`camera.tapo_camera_3ca0_hd_stream`, aimed at the printer, which has no camera of its own) with
   `continue_on_error`, so a missing camera never blocks the alert itself.
 
 [`ha/scenes.yaml`](../ha/scenes.yaml) is currently empty. Do not propose scene
