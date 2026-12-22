@@ -54,7 +54,8 @@ On this host, run Docker commands as a user in the `docker` group with `docker c
 pip install yamllint
 yamllint -c .yamllint.yml \
   ha/configuration.yaml ha/automations.yaml ha/scripts.yaml \
-  ha/scenes.yaml ha/ui-lovelace.yaml
+  ha/scenes.yaml ha/ui-lovelace.yaml ha/secrets.yaml.example \
+  docker-compose.yaml .yamllint.yml .github/workflows/*.yml .github/ISSUE_TEMPLATE/*.yml
 python -m unittest discover -s tests -t .
 docker compose config --quiet
 ```
@@ -78,7 +79,8 @@ cd /opt/homeassistant
 pip install yamllint
 yamllint -c .yamllint.yml \
   ha/configuration.yaml ha/automations.yaml ha/scripts.yaml \
-  ha/scenes.yaml ha/ui-lovelace.yaml
+  ha/scenes.yaml ha/ui-lovelace.yaml ha/secrets.yaml.example \
+  docker-compose.yaml .yamllint.yml .github/workflows/*.yml .github/ISSUE_TEMPLATE/*.yml
 docker compose config --quiet
 docker compose pull
 docker compose up -d
