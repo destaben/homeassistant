@@ -40,6 +40,8 @@ The vacuum tile (**Limpieza**) opens its details (`more-info`). The tracked `vac
 
 Browser Mod is installed locally as a custom integration in `ha/custom_components/browser_mod/`, which is intentionally ignored by Git. Every custom integration and dashboard plugin, with its source and pinned version, is listed in [docs/custom-integrations.md](docs/custom-integrations.md). After installing or updating it, restart Home Assistant, add **Browser Mod** in **Settings → Devices & Services**, restart once more, and register the browser in its Browser Mod panel before testing camera popups. This runtime setup is not established by the tracked YAML alone.
 
+Light shows (`script.light_show_start` / `light_show_stop` / `light_show_run`, chosen from the «Casa» dashboard) save the lights' state, run on the room's lights in order and put the state back. «Música» (`musica`) gives the colour lights the main colour of the album art playing on the speakers, once per track and one bulb every 2 s, through Color Extractor (a core integration added from the UI) and Home Assistant's own media proxy (the only allowed external URL, `http://127.0.0.1:8123/api/media_player_proxy/`); without album art the last colour stays, and 15 minutes with nothing playing puts the lights back.
+
 The hallway Tuya Bluetooth bulb is driven by this repository's own `tuya_beacon_p1` integration (tracked in `ha/custom_components/tuya_beacon_p1/`); see [docs/tuya-beacon-p1.md](docs/tuya-beacon-p1.md). All hallway bulbs, Zigbee and Bluetooth, are controlled together through the `Luz pasillo` light group in `ha/configuration.yaml`.
 
 ## Validation
