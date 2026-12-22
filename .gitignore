@@ -40,6 +40,8 @@ mosquitto/certs/
 
 # Secrets and credentials
 ha/secrets.yaml
+# SSH key pair HA uses to suspend the ASUS (shell_command.asus_power); the private key must never be committed
+ha/ssh/
 .env
 .env.local
 
