@@ -1,7 +1,9 @@
 """mgmt client: exact Add Advertising bytes and reply handling, with a fake kernel socket."""
 
 import inspect
+import socket
 import struct
+import time
 import unittest
 
 from tuya_beacon_p1 import mgmt
@@ -79,6 +81,41 @@ class AddAdvertisingTest(unittest.TestCase):
     def test_rejects_oversized_data(self):
         with self.assertRaises(ValueError):
             mgmt.add_advertising(lambda: FakeTransport([]), 0, 5, bytes(32), 3)
+
+
+class ClosedSocketTest(unittest.TestCase):
+    def test_read_raises_on_hangup_instead_of_returning_eof(self):
+        local, peer = socket.socketpair()
+        self.addCleanup(local.close)
+        self.addCleanup(peer.close)
+        peer.close()
+        sock = object.__new__(mgmt.ControlSocket)
+        sock._fd = local.fileno()
+        started = time.monotonic()
+        with self.assertRaisesRegex(OSError, "mgmt socket closed"):
+            sock.read(5)
+        self.assertLess(time.monotonic() - started, 1.0)
+
+    def test_command_fails_fast_on_eof(self):
+        transport = FakeTransport([b"", b"", b""])
+        started = time.monotonic()
+        with self.assertRaisesRegex(OSError, "mgmt socket closed"):  # not the TimeoutError of a busy wait
+            mgmt.add_advertising(lambda: transport, 0, 5, DATA, 3, reply_timeout=5)
+        self.assertLess(time.monotonic() - started, 1.0)
+        self.assertTrue(transport.closed)
+
+
+    def test_read_returns_a_reply_queued_before_the_hangup(self):
+        local, peer = socket.socketpair()
+        self.addCleanup(local.close)
+        self.addCleanup(peer.close)
+        peer.send(b"reply")
+        peer.close()
+        sock = object.__new__(mgmt.ControlSocket)
+        sock._fd = local.fileno()
+        self.assertEqual(sock.read(1), b"reply")
+        with self.assertRaisesRegex(OSError, "mgmt socket closed"):
+            sock.read(1)
 
 
 class AdapterIndexTest(unittest.TestCase):

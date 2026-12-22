@@ -46,6 +46,11 @@ script: !include scripts.yaml
 input_boolean:
   alarm_silent_arm:
     name: Alarm Silent Arm
+  # Cat chores (cat.* automations): on while the chore is due, cleared by the "Hecho" notification button.
+  cat_water_pending:
+    name: Cat water change pending
+  cat_litter_pending:
+    name: Cat litter clean pending
 
 input_select:
   # Light show running now (scripts light_show_start / light_show_stop); read by the "Casa" floor-plan dashboard.
@@ -242,23 +247,6 @@ light:
       - light.0xb40ecfd0362b0000  # light_7
 
 template:
-  # Compatibility bridge for the "Casa" floor-plan dashboard (homelab-infra floorplan), whose
-  # baked hallway model still targets switch.light. It mirrors and drives the Luz pasillo group.
-  # Remove it once the floor plan is re-rendered against light.luz_pasillo.
-  - switch:
-      - name: "Luz pasillo (plano)"
-        unique_id: luz_pasillo_floorplan_bridge
-        default_entity_id: switch.light
-        state: "{{ is_state('light.luz_pasillo', 'on') }}"
-        availability: "{{ has_value('light.luz_pasillo') }}"
-        turn_on:
-          - action: light.turn_on
-            target:
-              entity_id: light.luz_pasillo
-        turn_off:
-          - action: light.turn_off
-            target:
-              entity_id: light.luz_pasillo
   # Daily forecast summary for Assist (homelab-infra#51, F3).
   - triggers:
       - trigger: time_pattern
