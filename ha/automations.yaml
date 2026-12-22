@@ -1702,15 +1702,17 @@
           {% set z = states('binary_sensor.zigbee2mqtt_bridge_connection_state') %}
           {{ 'conectado' if z == 'on' else ('DESCONECTADO' if z == 'off' else 'estado desconocido (' ~ z ~ ')') }}
         autos_caidas: "{{ states.automation | selectattr('state', 'eq', 'unavailable') | map(attribute='name') | join(', ') or 'ninguna' }}"
-        # manual actions repeated at the same time of day (Automation Suggestions, weekly); the hallway bulbs (moved
-        # by the light shows) and Zigbee pairing are left out
+        # manual actions repeated at the same time of day (Automation Suggestions, weekly); the hallway bulbs and
+        # scripts/scenes (the light shows are scripts started by hand) and Zigbee pairing are left out
         sugerencias: >-
           {%- set skip = (expand('light.luz_pasillo') | map(attribute='entity_id') | list)
                          + ['light.luz_pasillo', 'switch.zigbee2mqtt_bridge_permit_join'] -%}
-          {%- set verbos = {'turn_on': 'encender', 'turn_off': 'apagar', 'toggle': 'cambiar'} -%}
+          {%- set verbos = {'turn_on': 'encender', 'turn_off': 'apagar', 'toggle': 'cambiar', 'executed': 'ejecutar',
+                            'activated': 'activar', 'pressed': 'pulsar', 'changed': 'cambiar'} -%}
           {%- set ns = namespace(l=[]) -%}
-          {%- for s in (state_attr('sensor.automation_suggestions_top', 'suggestions') or []) if s.get('entity_id') not in skip -%}
-            {%- set ns.l = ns.l + [(state_attr(s.get('entity_id'), 'friendly_name') or s.get('entity_id')) ~ ': '
+          {%- for s in (state_attr('sensor.automation_suggestions_top', 'suggestions') or [])
+               if s.get('entity_id') not in skip and s.get('entity_id', '').split('.')[0] not in ['script', 'scene'] -%}
+            {%- set ns.l = ns.l + [(state_attr(s.get('entity_id'), 'friendly_name') or s.get('entity_id')) | replace(',', ' ') ~ ': '
                                    ~ verbos.get(s.get('action'), s.get('action')) ~ ' hacia las ' ~ s.get('suggested_time', '?')] -%}
           {%- endfor -%}
           {{ ns.l[:5] | join(', ') or 'ninguna' }}
