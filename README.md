@@ -21,24 +21,22 @@ nginx and Cloudflared are not defined in the tracked Compose file. Check the cur
 ## Repository Guide
 
 - [ha/configuration.yaml](ha/configuration.yaml) is the Home Assistant entry point and includes automations and scripts.
-- [ha/automations.yaml](ha/automations.yaml), [ha/scripts.yaml](ha/scripts.yaml), and [ha/ui-lovelace.yaml](ha/ui-lovelace.yaml) hold automation, script, and YAML dashboard configuration.
+- [ha/automations.yaml](ha/automations.yaml) and [ha/scripts.yaml](ha/scripts.yaml) hold automation and script configuration. The dashboard («Casa») is not in this repository: it is generated and released from homelab-infra (`floorplan/`).
 - [ha/secrets.yaml.example](ha/secrets.yaml.example) contains secret-key names and placeholder values. Supply credentials locally, reference them with `!secret`, and never commit real values.
 - [mosquitto/config/mosquitto.conf](mosquitto/config/mosquitto.conf) configures the broker to require a password file at `/etc/mosquitto/passwd`; Compose maps `mosquitto/certs/` to that container path.
 - [AGENTS.md](AGENTS.md) defines shared AI operating rules. Copilot context and repository agents/instructions are under `.github/`.
 - [`.github/agents/`](.github/agents/) contains focused workspace agents, [`.github/instructions/`](.github/instructions/) contains file-scoped guidance, and [`.github/skills/`](.github/skills/) contains reusable workflows. Use the Documentation Steward and AI Context Audit when reviewing repository documentation or AI context.
-- [`.github/prompts/`](.github/prompts/) contains entry points for automation delivery, presence design, security review, Assist/voice capability, dashboard work, and full repository reviews. The specialist tooling changes tracked files only after source verification and never deploys or performs live Home Assistant actions.
+- [`.github/prompts/`](.github/prompts/) contains entry points for automation delivery, presence design, security review, Assist/voice capability, and full repository reviews. The specialist tooling changes tracked files only after source verification and never deploys or performs live Home Assistant actions.
 - The [Home Operations Diagnostician](.github/agents/home-operations-diagnostician.agent.md) investigates events and failures using bounded, read-only live Docker diagnostics. It may inspect operational evidence needed for a specific question, but cannot control devices, call services, restart or deploy containers, or inspect secrets.
 - Use the [AI Vision Roadmap skill](.github/skills/ai-vision-roadmap/SKILL.md) for camera analysis, privacy constraints, and vision-driven automation planning.
 
 The Zigbee2MQTT data directory and live Home Assistant state are deployment data, not sources for repository documentation. Preserve them separately when planning a migration or disaster-recovery procedure. Do not infer their current contents or availability from this repository.
 
-## Dashboard Conventions
+## Dashboards
 
-The YAML dashboard ("Principal" in the sidebar, titled `Home`) has one sections-based view organized by room; the separate "Casa" floor-plan dashboard lives in homelab-infra. Keep room controls compact and use familiar Material Design icons; presence and occupancy indicators use `mdi:motion-sensor` consistently. Controls that change a device state use a direct toggle only when the effect is clear, while sensors and navigation targets open their details with `more-info`.
+The only dashboard is «Casa», the 3D floor-plan dashboard generated and released from homelab-infra (`floorplan/`); it is the default dashboard. The former YAML dashboard «Principal» (`ha/ui-lovelace.yaml` and the `lovelace:` block of `ha/configuration.yaml`) was removed on 2026-12-22; to bring it back, restore both from the Git history and restart Home Assistant.
 
-The vacuum tile (**Limpieza**) opens its details (`more-info`). The tracked `vacuum_clean_all_or_return` script (start a whole-home clean, or send an active vacuum back to its base) is not on the dashboard. Camera controls belong with their rooms: the `mdi:cctv` buttons open a Browser Mod popup with the stream on demand. Preserve these actions when changing the dashboard.
-
-Browser Mod is installed locally as a custom integration in `ha/custom_components/browser_mod/`, which is intentionally ignored by Git. Every custom integration and dashboard plugin, with its source and pinned version, is listed in [docs/custom-integrations.md](docs/custom-integrations.md). After installing or updating it, restart Home Assistant, add **Browser Mod** in **Settings → Devices & Services**, restart once more, and register the browser in its Browser Mod panel before testing camera popups. This runtime setup is not established by the tracked YAML alone.
+Browser Mod is installed locally as a custom integration in `ha/custom_components/browser_mod/`, which is intentionally ignored by Git. Its camera popups were used only by «Principal», so no dashboard uses it now; it stays installed. Every custom integration and dashboard plugin, with its source and pinned version, is listed in [docs/custom-integrations.md](docs/custom-integrations.md). After installing or updating it, restart Home Assistant, add **Browser Mod** in **Settings → Devices & Services**, restart once more, and register the browser in its Browser Mod panel before testing camera popups. This runtime setup is not established by the tracked YAML alone.
 
 Light shows (`script.light_show_start` / `light_show_stop` / `light_show_run`, chosen from the «Casa» dashboard) save the lights' state, run on the room's lights in order and put the state back. «Música» (`musica`) gives the colour lights the main colour of the album art playing on the speakers, once per track and one bulb every 2 s, through Color Extractor (a core integration added from the UI) and Home Assistant's own media proxy (the only allowed external URL, `http://127.0.0.1:8123/api/media_player_proxy/`); without album art the last colour stays, and 15 minutes with nothing playing puts the lights back.
 
@@ -56,7 +54,7 @@ On this host, run Docker commands as a user in the `docker` group with `docker c
 pip install yamllint
 yamllint -c .yamllint.yml \
   ha/configuration.yaml ha/automations.yaml ha/scripts.yaml \
-  ha/scenes.yaml ha/ui-lovelace.yaml ha/secrets.yaml.example \
+  ha/scenes.yaml ha/secrets.yaml.example \
   docker-compose.yaml .yamllint.yml .github/workflows/*.yml .github/ISSUE_TEMPLATE/*.yml
 python -m unittest discover -s tests -t .
 docker compose config --quiet
@@ -84,7 +82,7 @@ mkdir -m 700 ha/faceid_tmp  # cat detector scratch folder; allowlist_external_di
 pip install yamllint
 yamllint -c .yamllint.yml \
   ha/configuration.yaml ha/automations.yaml ha/scripts.yaml \
-  ha/scenes.yaml ha/ui-lovelace.yaml ha/secrets.yaml.example \
+  ha/scenes.yaml ha/secrets.yaml.example \
   docker-compose.yaml .yamllint.yml .github/workflows/*.yml .github/ISSUE_TEMPLATE/*.yml
 docker compose config --quiet
 docker compose pull

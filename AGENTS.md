@@ -30,7 +30,6 @@ Use tracked configuration for operational facts and distinguish configured behav
 | [ha/configuration.yaml](ha/configuration.yaml) | Home Assistant configuration and included files |
 | [ha/automations.yaml](ha/automations.yaml) | Existing automation syntax, triggers, actions, and entity references |
 | [ha/scripts.yaml](ha/scripts.yaml) | Existing script definitions |
-| [ha/ui-lovelace.yaml](ha/ui-lovelace.yaml) | YAML dashboard configuration |
 | [mosquitto/config/mosquitto.conf](mosquitto/config/mosquitto.conf) | Broker listener and authentication settings |
 | [ha/secrets.yaml.example](ha/secrets.yaml.example) | Placeholder secret-key names only; never consult a real secrets file |
 
@@ -51,7 +50,7 @@ The Zigbee2MQTT runtime configuration and live Home Assistant state are not auth
 - The [Documentation Steward](.github/agents/documentation-steward.agent.md) is available for documentation and AI-context work. It is non-blocking and must not delay unrelated tasks.
 - Use the [AI Context Audit](.github/skills/ai-context-audit/SKILL.md) skill for a repeatable review of documentation and AI customizations.
 - Use the [Home Automation Orchestrator](.github/agents/home-automation-orchestrator.agent.md) to route multi-domain home changes through the appropriate specialist. Its workflow is advisory until an implementation task is explicitly delegated.
-- Use specialized agents for automation engineering, presence design, security review, Assist/voice, and Lovelace work. Security and presence specialists are read-only. Configuration write ownership is scoped: the Home Assistant Engineer handles general Home Assistant and infrastructure configuration, the Assist Experience Designer handles Assist/voice configuration, and the Lovelace Dashboard Engineer handles `ha/ui-lovelace.yaml`. The Documentation Steward edits documentation and AI customizations only.
+- Use specialized agents for automation engineering, presence design, security review, and Assist/voice work. Security and presence specialists are read-only. Configuration write ownership is scoped: the Home Assistant Engineer handles general Home Assistant and infrastructure configuration, and the Assist Experience Designer handles Assist/voice configuration. The dashboard («Casa») lives in homelab-infra (`floorplan/`), not in this repository. The Documentation Steward edits documentation and AI customizations only.
 - The [Home Operations Diagnostician](.github/agents/home-operations-diagnostician.agent.md) is the only agent authorized for the Live Diagnostic Exception. It performs live reads only and does not own configuration changes or operational actions.
 - Reusable workflows are available in `.github/skills/`; common entry points are in `.github/prompts/`. Choose the narrowest agent, skill, or prompt that fits the request.
 - Load context progressively: start with the target tracked file and its matching file instruction, then add the relevant skill and specialist only when the request crosses that concern. Do not load the full toolkit for a focused edit.

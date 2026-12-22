@@ -21,8 +21,7 @@ documentation. Update this map only when its tracked sources change.
 
 [`ha/configuration.yaml`](../ha/configuration.yaml) is the Home Assistant entry
 point. It includes [`ha/automations.yaml`](../ha/automations.yaml) and
-[`ha/scripts.yaml`](../ha/scripts.yaml), declares the YAML-mode dashboard, and
-defines these configuration-owned capabilities:
+[`ha/scripts.yaml`](../ha/scripts.yaml), and defines these configuration-owned capabilities:
 
 - Ten `input_text` helpers: five keep the recent public Meshtastic
   activity, and five (`meshtastic_last_*`) keep each channel's latest message,
@@ -101,9 +100,8 @@ changes as though a configured scene catalog exists.
 
 ### Lighting and Local Controls
 
-Source: [`ha/automations.yaml`](../ha/automations.yaml),
-[`ha/configuration.yaml`](../ha/configuration.yaml), and
-[`ha/ui-lovelace.yaml`](../ha/ui-lovelace.yaml).
+Source: [`ha/automations.yaml`](../ha/automations.yaml) and
+[`ha/configuration.yaml`](../ha/configuration.yaml).
 
 - `light.luz_pasillo` is the hallway group control used by the button, door,
   entry-motion and home-empty flows. The door-open flow lights the individual
@@ -116,9 +114,6 @@ Source: [`ha/automations.yaml`](../ha/automations.yaml),
   payloads. Existing actions control lighting, plugs, and alarm enablement.
 - Entry contact and entry occupancy flows turn on hallway bulbs in that fixed
   order. The entry close flow handles delayed group shutdown and camera preset selection.
-- The dashboard exposes room-oriented direct controls and occupancy/contact
-  details. Preserve the existing distinction between a direct toggle and a
-  `more-info` action.
 
 ### Access, Presence, and Alarm
 
@@ -153,16 +148,14 @@ or MQTT exposure require a Home Security Reviewer assessment before editing.
 
 ### Comfort, Appliances, and Cleaning
 
-Source: [`ha/automations.yaml`](../ha/automations.yaml),
-[`ha/scripts.yaml`](../ha/scripts.yaml), and
-[`ha/ui-lovelace.yaml`](../ha/ui-lovelace.yaml).
+Source: [`ha/automations.yaml`](../ha/automations.yaml) and
+[`ha/scripts.yaml`](../ha/scripts.yaml).
 
 - The air purifier has scheduled `Auto` and `Sleep` preset actions.
 - A configured plug is scheduled as a heater control. Do not replace its fixed
   schedule with temperature-based logic without a tracked, verified sensor and
   a safety review of the connected load.
-- Another configured plug and room controls are exposed in the dashboard; use
-  the configured aliases and ownership rather than inferring appliance purpose
+- For the other configured plugs, use the configured aliases and ownership rather than inferring appliance purpose
   from an entity identifier.
 - Daily cleaning uses the configured vacuum and purifier. The
   `vacuum_clean_all_or_return` script starts cleaning when idle or returns an
@@ -182,14 +175,11 @@ Source: [`ha/automations.yaml`](../ha/automations.yaml),
 
 ### Cameras and Media
 
-Source: [`ha/automations.yaml`](../ha/automations.yaml),
-[`ha/scripts.yaml`](../ha/scripts.yaml), and
-[`ha/ui-lovelace.yaml`](../ha/ui-lovelace.yaml).
+Source: [`ha/automations.yaml`](../ha/automations.yaml) and
+[`ha/scripts.yaml`](../ha/scripts.yaml).
 
 - Camera preset scripts select the configured entry or living-area presets.
 - Motion, door, departure, and alarm flows can select a camera preset.
-- Dashboard camera popups display streams on demand and expose the two preset
-  scripts where configured.
 - `faceid.charmander_seen` (cat only, never people): salon camera motion, at
   most every 2 minutes, writes one snapshot to the private
   `/config/faceid_tmp`, asks the local cat detector
@@ -243,19 +233,10 @@ Source: [`ha/configuration.yaml`](../ha/configuration.yaml),
 
 ## Dashboard Workflows
 
-Source: [`ha/ui-lovelace.yaml`](../ha/ui-lovelace.yaml).
-
-The single YAML-mode Home view is organized into a status overview and room
-sections. It provides:
-
-- environmental and smoke status indicators;
-- person, cat-sighting, alarm, and cleaning status tiles;
-- direct room controls for lights, plugs, purifier, remotes, and media;
-- detail views for occupancy and contact sensors; and
-- on-demand camera popups with configured camera-preset actions.
-
-Keep this room-oriented navigation and the explicit control semantics when
-editing the dashboard. Use the Lovelace Dashboard Engineer for dashboard work.
+The only dashboard, «Casa» (3D floor plan, the default dashboard), is generated
+and released from homelab-infra (`floorplan/`), not from this repository. The
+former YAML dashboard «Principal» (`ha/ui-lovelace.yaml`) was removed on
+2026-12-22 and remains in the Git history.
 
 ## Change Routing
 
@@ -265,7 +246,7 @@ editing the dashboard. Use the Lovelace Dashboard Engineer for dashboard work.
   Security Reviewer before implementation.
 - Presence or occupancy design: Presence Intelligence Planner.
 - Assist or voice behavior: Assist Experience Designer.
-- Dashboard behavior: Lovelace Dashboard Engineer.
+- Dashboard behavior: homelab-infra (`floorplan/`), outside this repository.
 - Recorder, runtime events, availability, or container incidents: Home
   Operations Diagnostician, using the bounded read-only diagnostic exception.
 

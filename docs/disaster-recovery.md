@@ -4,7 +4,7 @@ This runbook describes how to rebuild the tracked deployment after a host loss. 
 
 ## Recovery Scope
 
-The Git repository restores the tracked Compose, Home Assistant, Mosquitto, and dashboard configuration. A complete recovery also requires secure backups of the following untracked data:
+The Git repository restores the tracked Compose, Home Assistant, and Mosquitto configuration (the «Casa» dashboard is restored from homelab-infra). A complete recovery also requires secure backups of the following untracked data:
 
 - Home Assistant runtime state needed by the deployment, including integration and entity registries, custom integrations, frontend resources, and media required by automations. Camera snapshots live in `ha/media/snapshots` (the tracked `ha/media/` folder must exist, or Home Assistant will not start). Do not restore anything into `ha/www/snapshots`: that folder is public; move old photos to `ha/media/snapshots` instead.
 - Zigbee2MQTT data, including its configuration, coordinator backup, network key, and state.
@@ -37,7 +37,7 @@ Do not run a restore host against the production Zigbee coordinator or network u
    pip install yamllint
    yamllint -c .yamllint.yml \
      ha/configuration.yaml ha/automations.yaml ha/scripts.yaml \
-     ha/scenes.yaml ha/ui-lovelace.yaml ha/secrets.yaml.example \
+     ha/scenes.yaml ha/secrets.yaml.example \
      docker-compose.yaml .yamllint.yml .github/workflows/*.yml .github/ISSUE_TEMPLATE/*.yml
    docker compose config --quiet
    ```
@@ -53,7 +53,7 @@ Verify these outcomes in the restored environment before treating it as ready:
 - Mosquitto rejects anonymous access and Home Assistant and Zigbee2MQTT connect with their restored credentials. From another LAN host, ports `1883` and `8082` are closed (both bind to loopback only).
 - The ESPHome dashboard on port `6052` asks for the login from `.env`, and a device accepts an OTA update from it with the restored keys.
 - The Zigbee coordinator is detected at the verified path and expected devices are available.
-- Home Assistant resolves the entities referenced by the dashboard, automations, scripts, and TTS announcements.
+- Home Assistant resolves the entities referenced by automations, scripts, and TTS announcements.
 - The alarm starts disabled until an owner confirms the current door/window contacts, presence states, and phone charging states.
 - Camera popups, snapshot storage cleanup, alarm notifications, and TTS announcements work as intended.
 

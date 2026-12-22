@@ -18,7 +18,7 @@ assignees: destaben
 - [ ] Docker / infrastructure (`docker-compose.yaml`)
 - [ ] MQTT / Zigbee2MQTT
 - [ ] ESPHome / Matter Hub
-- [ ] Dashboard / Lovelace
+- [ ] Dashboard («Casa», in homelab-infra)
 - [ ] Custom component
 
 ## Steps to Reproduce

@@ -30,14 +30,6 @@ homeassistant:
   allowlist_external_urls:
     - "http://127.0.0.1:8123/api/media_player_proxy/"
 
-lovelace:
-  dashboards:
-    ui-lovelace:
-      mode: yaml
-      title: Principal
-      icon: mdi:home
-      show_in_sidebar: true
-      filename: ui-lovelace.yaml
 api:
 logbook:
 history:
