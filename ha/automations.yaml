@@ -1764,3 +1764,128 @@
           ⚙️ <b>Automatizaciones caídas</b>
           {{ lista(autos_caidas, 'Ninguna') }}
   mode: single
+
+- id: ender_live_progress
+  alias: ender.live_progress
+  description: >-
+    Print progress on the lock screen of both phones (script.progreso_vivo): every 5 % and on state changes while
+    printing, with the time left as a countdown; cleared when the print ends.
+  triggers:
+    - trigger: state
+      entity_id: sensor.ender_3_v3_se_current_print_state
+      id: state
+    - trigger: state
+      entity_id: sensor.ender_3_v3_se_progress
+      id: progress
+  conditions:
+    - condition: template
+      value_template: >-
+        {{ trigger.id == 'state' or (trigger.from_state is not none and trigger.to_state is not none
+           and (trigger.to_state.state | float(0) // 5) != (trigger.from_state.state | float(0) // 5)) }}
+  actions:
+    - variables:
+        estado: "{{ states('sensor.ender_3_v3_se_current_print_state') }}"
+    - choose:
+        - conditions: "{{ estado in ['printing', 'paused'] }}"
+          sequence:
+            - action: script.progreso_vivo
+              data:
+                tag: ender_print
+                title: Impresora 3D
+                message: >-
+                  {{ 'En pausa · ' if estado == 'paused' else '' }}{{ states('sensor.ender_3_v3_se_filename')
+                  | replace('.gcode', '') }}
+                progress: "{{ states('sensor.ender_3_v3_se_progress') | float(0) | int }}"
+                seconds_left: "{{ (states('sensor.ender_3_v3_se_print_time_left') | float(0) * 3600) | int }}"
+                critical_text: "{{ states('sensor.ender_3_v3_se_progress') | float(0) | int }} %"
+                icon: mdi:printer-3d-nozzle
+        # unavailable/unknown (the nightly 04:32 reconnect) is not an end; only a state change ends it (progress
+        # changes while idle must not send clears)
+        - conditions: "{{ trigger.id == 'state' and estado in ['complete', 'cancelled', 'error', 'standby'] }}"
+          sequence:
+            - action: script.progreso_vivo
+              data:
+                tag: ender_print
+                end: true
+  mode: queued
+  max: 5
+
+- id: vacuum_live_progress
+  alias: vacuum.live_progress
+  description: >-
+    Vacuum progress on the lock screen of both phones (script.progreso_vivo): the room it is cleaning and the area
+    so far, updated when the room changes; cleared when it is back on the dock.
+  triggers:
+    - trigger: state
+      entity_id: vacuum.xiaomi_robot_vacuum_x20
+      id: state
+    - trigger: state
+      entity_id: sensor.xiaomi_robot_vacuum_x20_current_room
+      id: room
+  actions:
+    - variables:
+        estado: "{{ states('vacuum.xiaomi_robot_vacuum_x20') }}"
+        textos:
+          cleaning: Limpiando
+          returning: Volviendo a la base
+          paused: En pausa
+          error: Error
+    - choose:
+        - conditions: "{{ estado in ['cleaning', 'returning', 'paused', 'error'] }}"
+          sequence:
+            - action: script.progreso_vivo
+              data:
+                tag: vacuum_clean
+                title: Aspiradora
+                message: >-
+                  {{ textos[estado] }}{{ ' · ' ~ states('sensor.xiaomi_robot_vacuum_x20_current_room')
+                  if estado == 'cleaning' and states('sensor.xiaomi_robot_vacuum_x20_current_room')
+                  not in ['unknown', 'unavailable', ''] else '' }}
+                critical_text: "{{ states('sensor.xiaomi_robot_vacuum_x20_cleaned_area') | int(0) }} m²"
+                icon: mdi:robot-vacuum
+        # only the vacuum's own state change ends it (a room change while docked must not send clears)
+        - conditions: "{{ trigger.id == 'state' and estado in ['docked', 'idle'] }}"
+          sequence:
+            - action: script.progreso_vivo
+              data:
+                tag: vacuum_clean
+                end: true
+  mode: queued
+  max: 5
+
+- id: progreso_vivo_switched_off
+  alias: progreso_vivo.switched_off
+  description: Switching a person's lock-screen progress off clears the activities running on that phone at once.
+  triggers:
+    - trigger: state
+      entity_id:
+        - input_boolean.progreso_vivo_david
+        - input_boolean.progreso_vivo_carol
+      to: "off"
+  actions:
+    - variables:
+        persona: "{{ trigger.entity_id.split('_')[-1] }}"
+        notify_por_persona:
+          david: notify.mobile_app_david_iphone
+          carol: notify.mobile_app_pixel_10a
+        raw: "{{ states('input_text.progreso_vivo_activos') }}"
+        activos: "{{ (raw | from_json) if raw.startswith('{') else {} }}"
+        mias: "{{ activos.keys() | select('match', '.*:' ~ persona ~ '$') | list }}"
+    - repeat:
+        for_each: "{{ mias }}"
+        sequence:
+          - action: "{{ notify_por_persona[persona] }}"
+            continue_on_error: true
+            data:
+              message: clear_notification
+              data:
+                tag: "{{ repeat.item.split(':')[0] }}"
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.progreso_vivo_activos
+      data:
+        value: >-
+          {%- set ns = namespace(d={}) -%}
+          {%- for k, v in activos.items() if k not in mias -%}{%- set ns.d = dict(ns.d, **{k: v}) -%}{%- endfor -%}
+          {{- ns.d | to_json -}}
+  mode: queued

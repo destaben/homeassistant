@@ -569,3 +569,135 @@ light_show_run:
     - action: script.turn_on
       target:
         entity_id: script.light_show_stop
+
+progreso_vivo:
+  alias: Progreso en la pantalla de bloqueo
+  description: >-
+    Starts, updates or ends a Live Activity (iPhone) / Live Update (Android) with the same tag on each phone.
+    Per person: input_boolean.progreso_vivo_<person> off means nothing is shown (and a running one is cleared);
+    in Do Not Disturb (iOS Focus, Android DND, or 23:00-08:00) no new activity starts, because the first push of an
+    activity always alerts, while one already running keeps updating silently. iOS ends activities after 8 h, so one
+    running for 7.5 h is restarted.
+  mode: queued
+  max: 10
+  fields:
+    tag:
+      description: Activity identifier (letters, digits, _ and -).
+      required: true
+      selector:
+        text:
+    title:
+      description: Header, fixed when the activity starts.
+      selector:
+        text:
+    message:
+      description: Main text.
+      selector:
+        text:
+    progress:
+      description: 0-100; leave empty for no progress bar.
+      selector:
+        number:
+          min: 0
+          max: 100
+    seconds_left:
+      description: Countdown in seconds; leave empty for no timer.
+      selector:
+        number:
+          min: 0
+          max: 172800
+    critical_text:
+      description: Short text (status bar chip on Android, Dynamic Island on iOS).
+      selector:
+        text:
+    icon:
+      description: mdi icon.
+      selector:
+        icon:
+    end:
+      description: True to end the activity on every phone.
+      selector:
+        boolean:
+  sequence:
+    - variables:
+        people:
+          - key: david
+            notify: notify.mobile_app_david_iphone
+            switch: input_boolean.progreso_vivo_david
+            dnd: "{{ is_state('binary_sensor.david_iphone_focus', 'on') }}"
+          - key: carol
+            notify: notify.mobile_app_pixel_10a
+            switch: input_boolean.progreso_vivo_carol
+            # Android companion "Do Not Disturb" sensor (enable it in the app); unavailable counts as not in DND.
+            dnd: "{{ states('sensor.pixel_10a_do_not_disturb_sensor') not in ['off', 'unavailable', 'unknown'] }}"
+        quiet_hours: "{{ now().hour >= 23 or now().hour < 8 }}"
+        ending: "{{ end | default(false) | bool }}"
+    - repeat:
+        for_each: "{{ people }}"
+        sequence:
+          - variables:
+              raw: "{{ states('input_text.progreso_vivo_activos') }}"
+              active: "{{ (raw | from_json) if raw.startswith('{') else {} }}"
+              key: "{{ tag ~ ':' ~ repeat.item.key }}"
+              running: "{{ key in active }}"
+              started: "{{ active.get(key, 0) | int(0) }}"
+              enabled: "{{ is_state(repeat.item.switch, 'on') }}"
+              in_dnd: "{{ repeat.item.dnd | bool or quiet_hours }}"
+              expired: "{{ running and (now().timestamp() - started) > 27000 }}"
+          - choose:
+              # End it: asked to (always sent, even when this phone is not in the list: clearing is harmless and a
+              # lost update to the list must never leave an activity on a lock screen), or this person switched it
+              # off while it runs, or it is about to hit iOS's 8 h limit.
+              - conditions: "{{ ending or (running and (not enabled or expired)) }}"
+                sequence:
+                  - action: "{{ repeat.item.notify }}"
+                    continue_on_error: true  # one phone failing must not stop the other
+                    data:
+                      message: clear_notification
+                      data:
+                        tag: "{{ tag }}"
+                  - action: input_text.set_value
+                    target:
+                      entity_id: input_text.progreso_vivo_activos
+                    data:
+                      value: >-
+                        {%- set ns = namespace(d={}) -%}
+                        {%- for k, v in active.items() if k != key -%}{%- set ns.d = dict(ns.d, **{k: v}) -%}{%- endfor -%}
+                        {{- ns.d | to_json -}}
+          - variables:
+              raw: "{{ states('input_text.progreso_vivo_activos') }}"
+              active: "{{ (raw | from_json) if raw.startswith('{') else {} }}"
+              running: "{{ key in active }}"
+          # Start or update, unless ending, switched off, or a new start in Do Not Disturb.
+          - if:
+              - condition: template
+                value_template: "{{ not ending and enabled and (running or not in_dnd) }}"
+            then:
+              - action: "{{ repeat.item.notify }}"
+                continue_on_error: true  # one phone failing must not stop the other
+                data:
+                  title: "{{ title | default('Home Assistant', true) }}"
+                  message: "{{ message | default('', true) }}"
+                  data: >-
+                    {%- set d = {'tag': tag, 'live_update': true, 'url': '/dashboard-casa/casa',
+                                 'notification_icon': icon | default('mdi:home-assistant', true),
+                                 'silent': running, 'alert_once': running} -%}
+                    {%- if progress is defined and progress is not none and progress | string != '' -%}
+                      {%- set d = dict(d, progress=progress | int, progress_max=100) -%}
+                    {%- endif -%}
+                    {%- if seconds_left is defined and seconds_left is not none and seconds_left | int(0) > 0 -%}
+                      {%- set d = dict(d, chronometer=true, when=seconds_left | int, when_relative=true) -%}
+                    {%- endif -%}
+                    {%- if critical_text is defined and critical_text -%}
+                      {%- set d = dict(d, critical_text=critical_text) -%}
+                    {%- endif -%}
+                    {{- d -}}
+              - if:
+                  - condition: template
+                    value_template: "{{ not running }}"
+                then:
+                  - action: input_text.set_value
+                    target:
+                      entity_id: input_text.progreso_vivo_activos
+                    data:
+                      value: "{{ dict(active, **{key: now().timestamp() | int}) | to_json }}"

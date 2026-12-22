@@ -69,6 +69,13 @@ input_boolean:
     name: Cat water change pending
   cat_litter_pending:
     name: Cat litter clean pending
+  # Live progress on the lock screen (script.progreso_vivo): each person can switch it off.
+  progreso_vivo_david:
+    name: Progreso en pantalla de bloqueo (David)
+    icon: mdi:cellphone-text
+  progreso_vivo_carol:
+    name: Progreso en pantalla de bloqueo (Carol)
+    icon: mdi:cellphone-text
 
 input_select:
   # Light show running now (scripts light_show_start / light_show_stop); read by the "Casa" floor-plan dashboard.
@@ -93,6 +100,10 @@ input_datetime:
     has_time: true
 
 input_text:
+  # Live activities running now, as JSON {"<tag>:<person>": <start epoch>} (script.progreso_vivo).
+  progreso_vivo_activos:
+    name: Progreso en pantalla de bloqueo activos
+    max: 255
   meshtastic_public_recent_activity_1:
     name: Meshtastic Public Recent Activity 1
     max: 255
