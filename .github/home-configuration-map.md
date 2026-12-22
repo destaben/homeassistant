@@ -85,7 +85,8 @@ defines these configuration-owned capabilities:
   the `asus_power_cmd` secret). The `Teles` template switch turns both TV
   remotes on or off and is exposed to Assist.
 - `script.ender_jog` jogs the printer's X or Y axis over Moonraker; it refuses
-  to run while printing or paused and accepts only a number within +-220 mm.
+  to run unless the print state is idle (standby, complete, cancelled, error; never
+  unavailable) and accepts only a number within +-220 mm.
 
 [`ha/scenes.yaml`](../ha/scenes.yaml) is currently empty. Do not propose scene
 changes as though a configured scene catalog exists.

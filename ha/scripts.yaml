@@ -77,10 +77,17 @@ ender_jog:
     value_template: >-
       {{ axis in ['X', 'Y'] and (distance | string | trim) is match('^-?[0-9]{1,3}(\.[0-9]+)?$')
          and (distance | float(999)) | abs <= 220 }}
+  # The move in its own batch and G90 in another: if Klipper rejects the move (not homed, out of range) the rest of
+  # its batch is skipped, and absolute mode must still be restored.
+  - action: moonraker.send_gcode
+    continue_on_error: true
+    data:
+      device_id: d5734b7955ce985cd51232c9e698873d
+      gcode: "G91\nG1 {{ axis }}{{ distance | float | round(2) }} F3000"
   - action: moonraker.send_gcode
     data:
       device_id: d5734b7955ce985cd51232c9e698873d
-      gcode: "G91\nG1 {{ axis }}{{ distance | float | round(2) }} F3000\nG90"
+      gcode: "G90"
 anunciar:
   alias: Anunciar por los altavoces
   description: >-
