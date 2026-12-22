@@ -50,6 +50,44 @@ vacuum_clean_all_or_return:
     - action: vacuum.start
       target:
         entity_id: vacuum.xiaomi_robot_vacuum_x20
+ender_jog:
+  alias: Ender 3 - mover ejes X/Y
+  mode: single
+  fields:
+    axis:
+      required: true
+      selector:
+        select:
+          options: ["X", "Y"]
+    distance:
+      required: true
+      selector:
+        number:
+          min: -220
+          max: 220
+          step: 0.1
+          unit_of_measurement: mm
+          mode: box
+  sequence:
+  - condition: template
+    # only from a known idle state: unavailable/unknown (Moonraker down mid-print) must not allow a move
+    value_template: "{{ states('sensor.ender_3_v3_se_current_print_state') in ['standby', 'complete', 'cancelled', 'error'] }}"
+  # Both fields go into G-code: only X/Y and a plain number within the bed size, so no other command can be appended.
+  - condition: template
+    value_template: >-
+      {{ axis in ['X', 'Y'] and (distance | string | trim) is match('^-?[0-9]{1,3}(\.[0-9]+)?$')
+         and (distance | float(999)) | abs <= 220 }}
+  # The move in its own batch and G90 in another: if Klipper rejects the move (not homed, out of range) the rest of
+  # its batch is skipped, and absolute mode must still be restored.
+  - action: moonraker.send_gcode
+    continue_on_error: true
+    data:
+      device_id: d5734b7955ce985cd51232c9e698873d
+      gcode: "G91\nG1 {{ axis }}{{ distance | float | round(2) }} F3000"
+  - action: moonraker.send_gcode
+    data:
+      device_id: d5734b7955ce985cd51232c9e698873d
+      gcode: "G90"
 anunciar:
   alias: Anunciar por los altavoces
   description: >-
@@ -189,6 +227,32 @@ light_show_start:
                   target:
                     entity_id: scene.light_show_on
                   continue_on_error: true
+        # bulbs that are white through an effect (the bedroom Yeelight, Xiaomi MIoT: effect «Day») keep reporting their
+        # last colour, so the snapshot would bring that colour back: their white is saved apart (see light_show_stop)
+        - variables:
+            white: >-
+              {%- set ns = namespace(l=[]) -%}
+              {%- for e in on_list if state_attr(e, 'effect') in ['Day'] -%}
+                {%- set ns.l = ns.l + [(e, {'state': 'on', 'color_mode': 'color_temp',
+                    'color_temp_kelvin': (state_attr(e, 'color_temp_kelvin') or state_attr(e, 'light.color_temperature') or 4000) | int,
+                    'brightness': (state_attr(e, 'brightness') or 255) | int})] -%}
+              {%- endfor -%}
+              {{ dict(ns.l) }}
+        - if: "{{ white | length > 0 }}"
+          then:
+            - action: scene.create
+              data:
+                scene_id: light_show_white
+                entities: "{{ white }}"
+          else:
+            - if:
+                - condition: template
+                  value_template: "{{ states.scene.light_show_white is defined and states.scene.light_show_white is not none }}"
+              then:
+                - action: scene.delete
+                  target:
+                    entity_id: scene.light_show_white
+                  continue_on_error: true
     - action: input_select.select_option
       target:
         entity_id: input_select.light_show
@@ -240,6 +304,18 @@ light_show_stop:
           target:
             entity_id: scene.light_show_before
           continue_on_error: true
+        # bulbs that were white through an effect: the snapshot put their stale colour back; a colour temperature is
+        # what switches them back to white (their effect alone does not), last so that it wins
+        - if:
+            - condition: template
+              value_template: "{{ states.scene.light_show_white is defined and states.scene.light_show_white is not none }}"
+          then:
+            - delay:
+                seconds: 2
+            - action: scene.turn_on
+              target:
+                entity_id: scene.light_show_white
+              continue_on_error: true
 light_show_run:
   alias: light_show_run
   description: "Runs one light show (called by light_show_start). Looping shows stop by themselves after 20 minutes."

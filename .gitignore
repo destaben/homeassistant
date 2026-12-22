@@ -24,6 +24,8 @@ ha/deps/
 ha/llmvision/
 ha/media/
 ha/tts/
+# Cat detector scratch frame (a salon camera snapshot, deleted after each check)
+ha/faceid_tmp/
 
 # Zigbee2MQTT runtime data (contains network key)
 zigbee2mqtt/
@@ -40,6 +42,8 @@ mosquitto/certs/
 
 # Secrets and credentials
 ha/secrets.yaml
+# SSH key pair HA uses to suspend the ASUS (shell_command.asus_power); the private key must never be committed
+ha/ssh/
 .env
 .env.local
 

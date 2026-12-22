@@ -35,6 +35,61 @@ views:
                     name: David
                     tap_action:
                       action: more-info
+                  - type: conditional
+                    conditions:
+                      - condition: numeric_state
+                        entity: sensor.charmander_horas
+                        below: 2
+                    card:
+                      type: tile
+                      entity: sensor.charmander_visto
+                      name: Char
+                      icon: mdi:cat
+                      color: green
+                      tap_action:
+                        action: more-info
+                  - type: conditional
+                    conditions:
+                      - condition: numeric_state
+                        entity: sensor.charmander_horas
+                        above: 1.999999
+                        below: 12
+                    card:
+                      type: tile
+                      entity: sensor.charmander_visto
+                      name: Char
+                      icon: mdi:cat
+                      color: orange
+                      tap_action:
+                        action: more-info
+                  - type: conditional
+                    conditions:
+                      - condition: numeric_state
+                        entity: sensor.charmander_horas
+                        above: 11.999999
+                    card:
+                      type: tile
+                      entity: sensor.charmander_visto
+                      name: Char
+                      icon: mdi:cat
+                      color: red
+                      tap_action:
+                        action: more-info
+                  - type: conditional
+                    conditions:
+                      - condition: state
+                        entity: sensor.charmander_horas
+                        state:
+                          - unknown
+                          - unavailable
+                    card:
+                      type: tile
+                      entity: sensor.charmander_visto
+                      name: Char
+                      icon: mdi:cat
+                      color: grey
+                      tap_action:
+                        action: more-info
               - type: horizontal-stack
                 cards:
                   - type: tile
