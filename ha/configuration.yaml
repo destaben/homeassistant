@@ -302,7 +302,7 @@ template:
         state: >-
           {% set ts = as_timestamp(states('input_datetime.charmander_last_seen'), 0) %}
           {% set d = (now().timestamp() - ts) | int(0) %}
-          {% if ts < 31536000 or states("input_datetime.charmander_last_seen").endswith("00:00:00") %}Sin ver aún
+          {% if ts < 31536000 %}Sin ver aún
           {% elif d < 120 %}Visto ahora
           {% elif d < 3600 %}Visto hace {{ d // 60 }} min
           {% elif d < 86400 %}Visto hace {{ d // 3600 }} h {{ (d % 3600) // 60 }} min
@@ -314,7 +314,7 @@ template:
         unit_of_measurement: h
         state: >-
           {% set ts = as_timestamp(states('input_datetime.charmander_last_seen'), 0) %}
-          {% if ts < 31536000 or states("input_datetime.charmander_last_seen").endswith("00:00:00") %}999
+          {% if ts < 31536000 %}999
           {% else %}{{ ((now().timestamp() - ts) / 3600) | round(2) }}
           {% endif %}
   - binary_sensor:

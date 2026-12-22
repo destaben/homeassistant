@@ -40,6 +40,8 @@ defines these configuration-owned capabilities:
   colours and white range are calibrated to match the Zigbee bulbs (`hue_map`,
   `white_range_kelvin`); the entity shows the requested values, not the sent ones.
 - Recorder, history, logbook, API, and Assist pipeline support are enabled.
+- `input_datetime.charmander_last_seen` and the `Charmander visto` / `Charmander horas` template sensors hold
+  the cat detector's last sighting (see Cameras and Media).
 - A snapshot-retention shell command removes old alarm snapshots.
 - `script.anunciar` speaks a message with the Gemini TTS engine on the Cast
   speakers (`donde`: `dormitorio`, `despacho` or `todos` = both, default
