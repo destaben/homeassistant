@@ -42,8 +42,9 @@ recorder:
 shell_command:
   # Also sweeps the old public folder (/config/www/snapshots), so photos left there by earlier versions still expire.
   cleanup_alarm_snapshots: >-
-    for d in /config/media/snapshots /config/www/snapshots; do
-    [ -d "$d" ] && find "$d" -maxdepth 1 -type f -name 'alarm_*.jpg' -mtime +30 -delete; done; true
+    rc=0; for d in /config/media/snapshots /config/www/snapshots; do
+    [ -d "$d" ] || continue; find "$d" -maxdepth 1 -type f -name 'alarm_*.jpg' -mtime +30 -delete || rc=1; done;
+    exit $rc
 
 assist_pipeline:
 

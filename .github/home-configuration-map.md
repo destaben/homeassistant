@@ -43,7 +43,8 @@ defines these configuration-owned capabilities:
 - Camera snapshots are stored in `/config/media/snapshots` (media source
   `local`, login required; never `/config/www`, which is public), and
   notifications attach them as `/media/local/snapshots/...`. A retention shell
-  command removes alarm snapshots older than 30 days.
+  command removes alarm snapshots older than 30 days, also from the old public
+  `/config/www/snapshots` folder if any are left there.
 - `script.anunciar` speaks a message with the Gemini TTS engine on the Cast
   speakers (`donde`: `dormitorio`, `despacho` or `todos` = both, default
   `todos`; an unknown room, including `salon`, logs a warning and speaks
