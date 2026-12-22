@@ -127,6 +127,9 @@ Source: [`ha/automations.yaml`](../ha/automations.yaml).
 - Night arming requires both configured phone-battery signals, both configured
   people at home, the alarm disabled, and all tracked contacts closed. If a
   contact is open or unavailable, it announces the reason rather than arming.
+- `alarm.person_detected` pushes a salon snapshot to both phones when the
+  camera detects a person while the alarm is on (5-minute cooldown, no siren);
+  `alarm.person_described` adds a one-sentence Gemini description.
 
 Changes involving people, doors, windows, cameras, alarms, push notifications,
 or MQTT exposure require a Home Security Reviewer assessment before editing.
