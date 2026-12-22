@@ -17,3 +17,15 @@ is treated as a GPS error; farther away the Wi-Fi reading is ignored because it 
   `alarm.disarm_when_phone_unplugged_morning`. The dashboard still shows the raw `person.*` entities.
 - Known limit: a stale home SSID is only caught once GPS puts the phone 0.5 km or more away. Review `wifi_home`
   against reality after enabling the sensors.
+
+## Night arming and morning disarm (2026-12-22)
+
+Measured over the week before: the iPhone almost never reports its charging state at night, the Pixel charges on about
+half the nights, and the hallway and salon motion sensors fire all night (the cat). So:
+- `night.arm_alarm` arms silently from 23:00, with both people home, on the first bedtime signal (the Pixel's
+  `charger_type` leaves `none`, or the bedroom lamp goes off or is cut at the wall), or at 01:00 at the latest if the
+  salon TV is off. With a door or window open it speaks which one at bedtime, or sends a push at 01:00.
+- `alarm.disarm_morning` disarms silently after 05:30, while someone is home, on kitchen presence or the bedroom lamp
+  switched on, or at 09:00 at the latest. `alarm.disarm_when_phone_unplugged_morning` still works alongside it.
+- `presence.alarm_disarm` only reacts to a real arrival (away 10 minutes, home 2 minutes), and `home.empty` only arms
+  after both have been away for 10 minutes, so a presence sensor flickering for a few minutes neither arms nor disarms.

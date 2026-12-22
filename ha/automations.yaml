@@ -312,16 +312,23 @@
   mode: single
 - id: 85bfdda99f40478e8031debd5bf5d85d
   alias: home.empty
+  description: >-
+    When both people have been away for 10 minutes: hallway lights and plugs off, camera to the entrance, alarm on.
+    The 10 minutes keep a presence sensor that flickers off for a few minutes at home from arming the alarm.
   triggers:
   - entity_id:
     - binary_sensor.presence_destaben
     - binary_sensor.presence_carolmontaes
+    to: 'off'
+    for: "00:10:00"
     trigger: state
   conditions:
-  - condition: template
-    value_template: >-
-      {{ states('binary_sensor.presence_destaben') == 'off'
-         and states('binary_sensor.presence_carolmontaes') == 'off' }}
+  - condition: state
+    entity_id:
+    - binary_sensor.presence_destaben
+    - binary_sensor.presence_carolmontaes
+    state: 'off'
+    for: "00:10:00"
   actions:
   - target:
       entity_id: light.luz_pasillo
@@ -343,14 +350,22 @@
   mode: single
 - id: 3c17b2f9a2a640f894db49d8f955195c
   alias: presence.alarm_disarm
-  description: Disarm the security automation as soon as Carol or David returns home.
+  description: >-
+    Disarm the security automation when Carol or David really comes home: away (off) for at least 10 minutes, then
+    home for 2 minutes. A presence flicker of a few minutes, or a sensor coming back from unavailable after a
+    restart, does not disarm.
   triggers:
   - entity_id:
     - binary_sensor.presence_destaben
     - binary_sensor.presence_carolmontaes
+    from: 'off'
     to: 'on'
+    for: "00:02:00"
     trigger: state
-  conditions: []
+  conditions:
+  - condition: template
+    value_template: >-
+      {{ (trigger.to_state.last_changed - trigger.from_state.last_changed).total_seconds() >= 600 }}
   actions:
   - target:
       entity_id: automation.alarm
@@ -746,26 +761,35 @@
       message: "{{ trigger.event.data.message }}"
   mode: single
 - id: d25a43d39e9a497f8c86a0b8be1fcf9f
-  alias: night.arm_alarm_when_phones_charging
+  alias: night.arm_alarm
+  description: >-
+    Silently arms the security automation at bedtime, from 23:00, when both people are home: on the first bedtime
+    signal (the Pixel goes on its charger, or the bedroom lamp is switched off or cut at the wall) or at 01:00 at the
+    latest. The iPhone is not used: it rarely reports its charging state at night. If a door or window is open it
+    says which (at bedtime) or sends a push (at 01:00, without waking anyone) instead of arming.
   triggers:
-  - trigger: time
-    at: '21:30:00'
   - trigger: state
-    entity_id:
-    - sensor.david_iphone_battery_state
-    - sensor.pixel_10a_battery_state
-    - binary_sensor.door_1_contact
-    - binary_sensor.window_1_contact
-    - binary_sensor.window_2_contact
-    - binary_sensor.window_3_contact
+    entity_id: sensor.pixel_10a_charger_type
+    not_to:
+    - none
+    - unknown
+    - unavailable
+    id: bedtime
+  - trigger: state
+    entity_id: light.yeelink_color3_6f42_light
+    from: 'on'
+    to:
+    - 'off'
+    - unavailable
+    id: bedtime
+  - trigger: time
+    at: "01:00:00"
+    id: fallback
   conditions:
+  # until 03:55: the host reboots at 04:00, which makes the lamp unavailable
   - condition: time
-    after: '21:30:00'
-  # A phone left on the charger reports "Full" (iPhone) or "full" (Android) once topped up, not "charging".
-  - condition: template
-    value_template: >-
-      {{ states('sensor.david_iphone_battery_state') | lower in ['charging', 'full']
-         and states('sensor.pixel_10a_battery_state') | lower in ['charging', 'full'] }}
+    after: '23:00:00'
+    before: '03:55:00'
   - condition: state
     entity_id: binary_sensor.presence_destaben
     state: 'on'
@@ -775,34 +799,56 @@
   - condition: state
     entity_id: automation.alarm
     state: 'off'
+  # the 01:00 fallback does not arm while someone is still watching TV in the salon
+  - condition: or
+    conditions:
+    - condition: trigger
+      id: bedtime
+    - condition: state
+      entity_id: remote.salon
+      state: 'off'
   actions:
+  - variables:
+      # open (or unavailable) doors and windows, as words; empty when all are closed
+      abiertos: >-
+        {%- set sensors = [
+          ('binary_sensor.door_1_contact', 'la puerta de entrada abierta', 'el estado de la puerta de entrada no disponible'),
+          ('binary_sensor.window_1_contact', 'la ventana del Salon abierta', 'el estado de la ventana del Salon no disponible'),
+          ('binary_sensor.window_2_contact', 'la ventana del Dormitorio abierta', 'el estado de la ventana del Dormitorio no disponible'),
+          ('binary_sensor.window_3_contact', 'la ventana de la Cocina abierta', 'el estado de la ventana de la Cocina no disponible')] -%}
+        {%- set names = namespace(list=[]) -%}
+        {%- for entity, open_text, unavailable_text in sensors -%}
+          {%- if is_state(entity, 'on') -%}
+            {%- set names.list = names.list + [open_text] -%}
+          {%- elif states(entity) != 'off' -%}
+            {%- set names.list = names.list + [unavailable_text] -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {{ names.list | join(', ') }}
   - choose:
     - conditions:
       - condition: template
-        value_template: >-
-          {{ states('binary_sensor.door_1_contact') != 'off'
-             or states('binary_sensor.window_1_contact') != 'off'
-             or states('binary_sensor.window_2_contact') != 'off'
-             or states('binary_sensor.window_3_contact') != 'off' }}
+        value_template: "{{ abiertos | length > 0 }}"
       sequence:
-      - action: script.anunciar
-        data:
-          donde: dormitorio
-          mensaje: >-
-            {% set sensors = [
-              ('binary_sensor.door_1_contact', 'la puerta de entrada abierta', 'el estado de la puerta de entrada no disponible'),
-              ('binary_sensor.window_1_contact', 'la ventana del Salon abierta', 'el estado de la ventana del Salon no disponible'),
-              ('binary_sensor.window_2_contact', 'la ventana del Dormitorio abierta', 'el estado de la ventana del Dormitorio no disponible'),
-              ('binary_sensor.window_3_contact', 'la ventana de la Cocina abierta', 'el estado de la ventana de la Cocina no disponible')] %}
-            {% set names = namespace(list=[]) %}
-            {% for entity, open_text, unavailable_text in sensors %}
-              {% if is_state(entity, 'on') %}
-                {% set names.list = names.list + [open_text] %}
-              {% elif states(entity) != 'off' %}
-                {% set names.list = names.list + [unavailable_text] %}
-              {% endif %}
-            {% endfor %}
-            No se arma la alarma: {{ names.list | join(', ') }}.
+      - if:
+        - condition: trigger
+          id: fallback
+        then:
+        - action: notify.mobile_app_david_iphone
+          continue_on_error: true
+          data:
+            title: Alarma sin armar
+            message: "No se ha armado la alarma de la noche: {{ abiertos }}."
+        - action: notify.mobile_app_pixel_10a
+          continue_on_error: true
+          data:
+            title: Alarma sin armar
+            message: "No se ha armado la alarma de la noche: {{ abiertos }}."
+        else:
+        - action: script.anunciar
+          data:
+            donde: dormitorio
+            mensaje: "No se arma la alarma: {{ abiertos }}."
     default:
     - action: input_boolean.turn_on
       target:
@@ -815,25 +861,42 @@
       target:
         entity_id: input_boolean.alarm_silent_arm
   mode: single
-- id: 7a1f3c9e2d4b4a6f8e0c5b2d9a7f1e36
-  alias: night.disarm_alarm_when_phones_unplugged
-  description: Silently disarm the security automation in the morning when a phone is unplugged.
+
+- id: alarm_disarm_morning
+  alias: alarm.disarm_morning
+  description: >-
+    Silently disarms the security automation in the morning while someone is home: on the first sign that someone is
+    up after 05:30 (presence in the kitchen, or the bedroom lamp switched on) or at 09:00 at the latest. Motion
+    sensors are not used: the cat moves them all night. Before 05:30 nothing disarms, so a night trip to the
+    kitchen does not.
   triggers:
   - trigger: state
-    entity_id:
-    - sensor.david_iphone_battery_state
-    - sensor.pixel_10a_battery_state
+    entity_id: binary_sensor.presence_1_presence
+    to: 'on'
+  - trigger: state
+    entity_id: light.yeelink_color3_6f42_light
+    from:
+    - 'off'
+    - unavailable
+    to: 'on'
+  - trigger: time
+    at: "09:00:00"
   conditions:
   - condition: time
-    after: '05:00:00'
+    after: '05:30:00'
     before: '12:00:00'
-  - condition: template
-    value_template: >-
-      {{ trigger.from_state.state | lower == 'charging'
-         and trigger.to_state.state | lower != 'charging' }}
   - condition: state
     entity_id: automation.alarm
     state: 'on'
+  # someone is home: with both away the alarm was armed by home.empty and stays on
+  - condition: or
+    conditions:
+    - condition: state
+      entity_id: binary_sensor.presence_destaben
+      state: 'on'
+    - condition: state
+      entity_id: binary_sensor.presence_carolmontaes
+      state: 'on'
   actions:
   - action: input_boolean.turn_on
     target:
