@@ -46,7 +46,7 @@ administrator token.
 | Spook (`frenck/spook`) | `v6.1.0` | none | runs scripts the user scheduled through Spook; removes a custom integration folder only from the matching repair, never its own | Repairs that rewrite YAML would change the live files that this repository owns: fix the repository and deploy instead of accepting those repairs |
 | Automation Backtest (`Thonno/ha-automation-backtest`) | `v2.1.0` | none | none (replays recorder history in a Jinja sandbox; no service calls) | |
 | Privacy Data Map (`molehome/ha-privacy-data-map`) | `v0.1.0` | only the opt-in "live medals" download (off by default): a signed, size-capped GET that sends no data | fires its own `privacy_data_map` change event | Keep live medals off |
-| Automation Suggestions (`Danm72/home-assistant-automation-suggestions`) | `v1.6.0` | none | creates one persistent notification with the suggestions | Release from 2026-01; check its log after the first run on 2026.12 |
+| Automation Suggestions (`Danm72/home-assistant-automation-suggestions`) | `v1.6.0` | none | creates one persistent notification with the suggestions; keeps its state (dismissed ideas) in `.storage/automation_suggestions.persisted` | Release from 2026-01; check its log after the first run on 2026.12 |
 
 `probatio`, imported by Privacy Data Map without a requirement, is Home Assistant's own validation library (pinned
 in core's `package_constraints.txt`).
