@@ -17,15 +17,39 @@ Recorded for Home Assistant `2026.12.2` (the image tag in [docker-compose.yaml](
 | Browser Mod | `browser_mod` | `thomasloven/hass-browser_mod` | Integration | Manual copy | `3.2.3` |
 | Dreame Vacuum | `dreame_vacuum` | `Tasshack/dreame-vacuum` | Integration | Marketplace | `v2.0.5` |
 | e-data | `edata` | `uvejota/homeassistant-edata` | Integration | Marketplace | `2026.10.5` |
+| Automation Backtest | `automation_backtest` | `Thonno/ha-automation-backtest` | Integration | Manual copy (not in the Marketplace catalog) | `v2.1.0` |
+| Automation Suggestions | `automation_suggestions` | `Danm72/home-assistant-automation-suggestions` | Integration | Manual copy (not in the Marketplace catalog) | `v1.6.0` |
 | Meross LAN | `meross_lan` | `krahabb/meross_lan` | Integration | Marketplace | `v6.0.4` |
 | Meshtastic | `meshtastic` | `meshtastic/home-assistant` | Integration | Marketplace | `v0.9.0` |
 | Moonraker | `moonraker` | `marcolivierarsenault/moonraker-home-assistant` | Integration | Marketplace | `1.15.1` |
+| Privacy Data Map | `privacy_data_map` | `molehome/ha-privacy-data-map` | Integration | Manual copy (not in the Marketplace catalog) | `v0.1.0` |
+| Spook | `spook` | `frenck/spook` | Integration | Marketplace | `v6.1.0` |
 | Tapo: Cameras Control | `tapo_control` | `JurajNyiri/HomeAssistant-Tapo-Control` | Integration | Marketplace | `7.4.0` |
 | Tuya Beacon P1 | `tuya_beacon_p1` | this repository ([runbook](tuya-beacon-p1.md)) | Integration | Repo copy | `0.3.1` |
 | Xiaomi Miot | `xiaomi_miot` | `al-one/hass-xiaomi-miot` | Integration | Marketplace | `v1.1.6` |
 | Xiaomi Vacuum Map Card | `/local/community/lovelace-xiaomi-vacuum-map-card/` | `PiotrMachowski/lovelace-xiaomi-vacuum-map-card` | Dashboard plugin | Marketplace | `v2.4.1` |
 
 The Bluetti BT manifest reports `0.2.2`; the Marketplace release is `0.2.3`. Use the release tag.
+
+Installed on 2026-12-22. Automation Backtest, Automation Suggestions and Privacy Data Map are not in the Marketplace catalog: they were copied from the reviewed release archives (their `tests/` folders left out) and have no update entity, so update them like Browser Mod. Their config entries were created with the defaults (Automation Suggestions: weekly analysis, 14-day lookback; Privacy Data Map: live medals off). Color Extractor is a core integration added from Settings → Devices & Services (its YAML key was removed upstream); the «Música» light show needs it.
+
+## Source review before installing
+
+Custom integrations run inside Home Assistant's own process with no sandbox, so each new one gets a source review of
+the exact release before it is installed, and the release is pinned. The review looks for outbound network calls,
+token or credential access, dynamic code (`eval`, `exec`, pickle, encoded payloads), subprocesses, file writes and
+deletions, and service calls made without a user action. Barkley was considered and not used: it needs a Home Assistant
+administrator token.
+
+| Name | Release reviewed (2026-12-22) | Network | Writes or acts without a user action | Notes |
+|---|---|---|---|---|
+| Spook (`frenck/spook`) | `v6.1.0` | none | runs scripts the user scheduled through Spook; removes a custom integration folder only from the matching repair, never its own | Repairs that rewrite YAML would change the live files that this repository owns: fix the repository and deploy instead of accepting those repairs |
+| Automation Backtest (`Thonno/ha-automation-backtest`) | `v2.1.0` | none | none (replays recorder history in a Jinja sandbox; no service calls) | |
+| Privacy Data Map (`molehome/ha-privacy-data-map`) | `v0.1.0` | only the opt-in "live medals" download (off by default): a signed, size-capped GET that sends no data | fires its own `privacy_data_map` change event | Keep live medals off |
+| Automation Suggestions (`Danm72/home-assistant-automation-suggestions`) | `v1.6.0` | none | creates one persistent notification with the suggestions; keeps its state (dismissed ideas) in `.storage/automation_suggestions.persisted` | Release from 2026-01; check its log after the first run on 2026.12 |
+
+`probatio`, imported by Privacy Data Map without a requirement, is Home Assistant's own validation library (pinned
+in core's `package_constraints.txt`).
 
 ## Updating
 
