@@ -1060,8 +1060,11 @@
   alias: ender.print_complete_snapshot
   description: Printer snapshot and notification when a print finishes.
   triggers:
+    # from printing only: every night at 04:32 the printer's connection restarts and the state comes back as
+    # unavailable -> complete (the last job), which is not a print finishing
     - trigger: state
       entity_id: sensor.ender_3_v3_se_current_print_state
+      from: printing
       to: complete
   conditions: []
   actions:
