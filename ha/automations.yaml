@@ -1304,6 +1304,45 @@
         entity_id: switch.smart_plug_1909121534757325186448e1e903790b_outlet
   mode: single
 
+- id: alarm_person_detected
+  alias: alarm.person_detected
+  description: Sends a snapshot to both phones when the salon camera detects a person while the alarm is on. Silent (no siren). Cooldown 5 minutes.
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.tapo_camera_2f13_person_detection_2
+      to: "on"
+  conditions:
+    - condition: state
+      entity_id: automation.alarm
+      state: "on"
+    - condition: template
+      value_template: "{{ this.attributes.last_triggered is none or (now() - this.attributes.last_triggered).total_seconds() > 300 }}"
+  actions:
+    - variables:
+        snapshot_ts: "{{ now().strftime('%Y%m%d_%H%M%S') }}"
+    - action: camera.snapshot
+      target:
+        entity_id: camera.tapo_camera_2f13_hd_stream
+      data:
+        filename: "/config/www/snapshots/alarm_{{ snapshot_ts }}.jpg"
+      continue_on_error: true
+    - delay:
+        seconds: 2
+    - action: notify.mobile_app_david_iphone
+      data:
+        title: "Persona detectada"
+        message: "La cámara del salón ha detectado a alguien con la alarma activa"
+        data:
+          attachment:
+            url: "http://192.168.1.222:8123/local/snapshots/alarm_{{ snapshot_ts }}.jpg"
+    - action: notify.mobile_app_pixel_10a
+      data:
+        title: "Persona detectada"
+        message: "La cámara del salón ha detectado a alguien con la alarma activa"
+        data:
+          image: "/local/snapshots/alarm_{{ snapshot_ts }}.jpg"
+  mode: single
+
 - id: alarm_person_described
   alias: alarm.person_described
   description: >-
