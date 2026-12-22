@@ -161,7 +161,7 @@ light_show_start:
       required: true
       selector:
         select:
-          options: [arcoiris, bienvenida, aurora, fuego, fiesta, atardecer]
+          options: [arcoiris, bienvenida, aurora, fuego, fiesta, atardecer, musica]
     lights:
       name: Lights, in order
       required: true
@@ -171,7 +171,7 @@ light_show_start:
           multiple: true
   sequence:
     - variables:
-        shows: [arcoiris, bienvenida, aurora, fuego, fiesta, atardecer]
+        shows: [arcoiris, bienvenida, aurora, fuego, fiesta, atardecer, musica]
         targets: "{{ ((lights if lights is list else [lights]) | map('string') | select('match', '^light\\.') | list) }}"
     - condition: template
       value_template: "{{ show in shows and targets | length > 0 }}"
@@ -565,6 +565,57 @@ light_show_run:
               data:
                 option: ninguno
             - stop: "Sunset done"
+        # Música: the colour lights take the main colour of the album art playing on the speakers, once per track, one
+        # bulb at a time (2 s apart: the hallway bulbs drop commands when flooded). The art comes through Home
+        # Assistant's own media proxy. 15 minutes with nothing playing puts the lights back; 3 hours at most.
+        - conditions: "{{ show == 'musica' }}"
+          sequence:
+            - variables:
+                speakers: [media_player.despacho, media_player.dormitorio, media_player.todos_altavoces]
+                music_end: "{{ now().timestamp() + 3 * 3600 }}"
+            - if: "{{ plain | length > 0 }}"
+              then:
+                - action: light.turn_on
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ plain }}"
+            - repeat:
+                while: "{{ now().timestamp() < music_end }}"
+                sequence:
+                  - variables:
+                      player: "{{ (speakers | select('is_state', 'playing') | list + [none])[0] }}"
+                      track: >-
+                        {{ (state_attr(player, 'media_title') | string ~ '|' ~ state_attr(player, 'media_artist') | string)
+                           if player else '' }}
+                      # the proxy path (it carries the player's token): entity_picture_local when the art is remote
+                      art: >-
+                        {%- set a = (state_attr(player, 'entity_picture_local') or state_attr(player, 'entity_picture') or '')
+                                    if player else '' -%}
+                        {{ a if a.startswith('/api/media_player_proxy/') else '' }}
+                  - if: "{{ art != '' }}"
+                    then:
+                      - repeat:
+                          for_each: "{{ colour }}"
+                          sequence:
+                            - action: color_extractor.turn_on
+                              continue_on_error: true
+                              data:
+                                entity_id: "{{ repeat.item }}"
+                                color_extract_url: "http://127.0.0.1:8123{{ art }}"
+                                transition: 2
+                            - delay:
+                                seconds: 2
+                  # the next track, music starting again, or 15 minutes without a change
+                  - wait_template: >-
+                      {%- set p = (speakers | select('is_state', 'playing') | list + [none])[0] -%}
+                      {{ ((state_attr(p, 'media_title') | string ~ '|' ~ state_attr(p, 'media_artist') | string) if p else '') != track }}
+                    timeout: "00:15:00"
+                  - if: "{{ not wait.completed and player is none }}"
+                    then:
+                      - action: script.turn_on
+                        target:
+                          entity_id: script.light_show_stop
+                      - stop: "Nothing playing"
     # a looping show ran out of time: put the lights back (separate run, it stops this script)
     - action: script.turn_on
       target:
