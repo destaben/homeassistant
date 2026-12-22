@@ -359,16 +359,23 @@
   - entity_id:
     - binary_sensor.presence_destaben
     - binary_sensor.presence_carolmontaes
-    from: 'off'
+    from:
+    - 'off'
+    - unavailable
+    - unknown
     to: 'on'
     trigger: state
   conditions:
+  # From off: the house was empty, or this person was away 10 minutes. From unavailable/unknown (GPS lost while
+  # away, or a restart): only after 10 minutes in that state, so the 04:00 restart never disarms.
   - condition: template
     value_template: >-
-      {{ expand('binary_sensor.presence_destaben', 'binary_sensor.presence_carolmontaes')
-           | rejectattr('entity_id', 'eq', trigger.entity_id)
-           | selectattr('state', 'eq', 'on') | list | count == 0
-         or (trigger.to_state.last_changed - trigger.from_state.last_changed).total_seconds() >= 600 }}
+      {% set away = (trigger.to_state.last_changed - trigger.from_state.last_changed).total_seconds() %}
+      {{ away >= 600
+         or (trigger.from_state.state == 'off'
+             and expand('binary_sensor.presence_destaben', 'binary_sensor.presence_carolmontaes')
+                 | rejectattr('entity_id', 'eq', trigger.entity_id)
+                 | selectattr('state', 'eq', 'on') | list | count == 0) }}
   actions:
   - target:
       entity_id: automation.alarm
@@ -886,10 +893,26 @@
     to: 'on'
   - trigger: time
     at: "09:00:00"
+  # someone already up before 05:30 (kitchen presence or lamp still on) is caught at 05:30
+  - trigger: time
+    at: "05:30:00"
+    id: start
   conditions:
   - condition: time
     after: '05:30:00'
     before: '12:00:00'
+  - condition: or
+    conditions:
+    - condition: not
+      conditions:
+      - condition: trigger
+        id: start
+    - condition: state
+      entity_id: binary_sensor.presence_1_presence
+      state: 'on'
+    - condition: state
+      entity_id: light.yeelink_color3_6f42_light
+      state: 'on'
   - condition: state
     entity_id: automation.alarm
     state: 'on'
