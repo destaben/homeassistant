@@ -74,10 +74,10 @@ class ControllerTest(unittest.TestCase):
         self.assertEqual(overlaps, [])
 
     def test_repr_hides_the_key_and_mac(self):
-        text = repr(DEVICE)
-        self.assertNotIn("jngwRugsvwtGN00a", text)
-        self.assertNotIn("dc", text.lower().replace("device", ""))
-        self.assertNotIn("a4:9a", text)
+        text = repr(DEVICE).lower()
+        self.assertNotIn("jngwrugsvwtgn00a", text)
+        self.assertNotIn(DEVICE.mac.hex(":"), text)
+        self.assertNotIn(DEVICE.mac.hex(), text)
 
 
 if __name__ == "__main__":

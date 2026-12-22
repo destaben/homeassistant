@@ -21,9 +21,10 @@ assignees: destaben
 ## Affected Files
 
 <!-- List the files that would need to change -->
-- [ ] `homeassistant/automations.yaml`
-- [ ] `homeassistant/configuration.yaml`
-- [ ] `homeassistant/ui-lovelace.yaml`
+- [ ] `ha/automations.yaml`
+- [ ] `ha/scripts.yaml`
+- [ ] `ha/configuration.yaml`
+- [ ] `ha/ui-lovelace.yaml`
 - [ ] `docker-compose.yaml`
 - [ ] New custom component
 - [ ] Other: ___

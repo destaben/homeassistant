@@ -945,32 +945,6 @@
     - conditions:
         - condition: template
           value_template: >-
-            {{ trigger.event.data.entity_id == 'meshtastic.gateway_d3st_channel_iberia' }}
-      sequence:
-        - action: input_text.set_value
-          target:
-            entity_id: input_text.meshtastic_last_iberia
-          data:
-            value: >-
-              {{ {'message': trigger.event.data.message[:140],
-                    'node_id': (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}'))[0] if (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}')) else none,
-                    'timestamp': now().isoformat()} | tojson }}
-    - conditions:
-        - condition: template
-          value_template: >-
-            {{ trigger.event.data.entity_id == 'meshtastic.gateway_d3st_channel_mediumfast' }}
-      sequence:
-        - action: input_text.set_value
-          target:
-            entity_id: input_text.meshtastic_last_mediumfast
-          data:
-            value: >-
-              {{ {'message': trigger.event.data.message[:140],
-                    'node_id': (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}'))[0] if (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}')) else none,
-                    'timestamp': now().isoformat()} | tojson }}
-    - conditions:
-        - condition: template
-          value_template: >-
             {{ trigger.event.data.entity_id == 'meshtastic.gateway_d3st_channel_test' }}
       sequence:
         - action: input_text.set_value
@@ -981,19 +955,62 @@
               {{ {'message': trigger.event.data.message[:140],
                     'node_id': (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}'))[0] if (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}')) else none,
                     'timestamp': now().isoformat()} | tojson }}
+  mode: queued
+  max: 10
+
+- id: meshtastic_channel_last_message_packets
+  alias: meshtastic.channel_last_message_packets
+  description: >-
+    Store the latest broadcast text of MediumFast, Iberia and Zaragoza with hop counts,
+    read from the packet event. Replaces the message-log writer for these three channels
+    so hop data and text come from the same packet. Direct messages (PKI) are ignored.
+  triggers:
+  - trigger: event
+    event_type: meshtastic_api_packet
+  conditions:
+  - condition: template
+    value_template: >-
+      {% set p = trigger.event.data.data %}
+      {{ p.decoded is defined and p.decoded.portnum == 'TEXT_MESSAGE_APP' and p.to == 4294967295 and not p.get('pkiEncrypted', false) and p.decoded.payload is string and p.get('channel', 0) in [0, 1, 4] }}
+  actions:
+  - variables:
+      p: "{{ trigger.event.data.data }}"
+      ch: "{{ p.get('channel', 0) }}"
+      text: "{{ p.decoded.payload | base64_decode }}"
+  - choose:
     - conditions:
         - condition: template
           value_template: >-
-            {{ trigger.event.data.entity_id == 'meshtastic.gateway_d3st_channel_zaragoza' }}
+            {{ ch == 0 }}
+      sequence:
+        - action: input_text.set_value
+          target:
+            entity_id: input_text.meshtastic_last_mediumfast
+          data:
+            value: >-
+              {{ {'message': text[:100], 'node_id': '!' ~ ('%08x' | format(p['from'])), 'timestamp': now().isoformat(), 'hop_start': p.get('hopStart'), 'hop_limit': p.get('hopLimit', 0)} | tojson }}
+    - conditions:
+        - condition: template
+          value_template: >-
+            {{ ch == 1 }}
+      sequence:
+        - action: input_text.set_value
+          target:
+            entity_id: input_text.meshtastic_last_iberia
+          data:
+            value: >-
+              {{ {'message': text[:100], 'node_id': '!' ~ ('%08x' | format(p['from'])), 'timestamp': now().isoformat(), 'hop_start': p.get('hopStart'), 'hop_limit': p.get('hopLimit', 0)} | tojson }}
+    - conditions:
+        - condition: template
+          value_template: >-
+            {{ ch == 4 }}
       sequence:
         - action: input_text.set_value
           target:
             entity_id: input_text.meshtastic_last_zaragoza
           data:
             value: >-
-              {{ {'message': trigger.event.data.message[:140],
-                    'node_id': (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}'))[0] if (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}')) else none,
-                    'timestamp': now().isoformat()} | tojson }}
+              {{ {'message': text[:100], 'node_id': '!' ~ ('%08x' | format(p['from'])), 'timestamp': now().isoformat(), 'hop_start': p.get('hopStart'), 'hop_limit': p.get('hopLimit', 0)} | tojson }}
   mode: queued
   max: 10
 
@@ -1175,6 +1192,156 @@
       data:
         title: "Vacuum: error"
         message: "Vacuum error: {{ trigger.to_state.state }}."
+  mode: single
+- id: cat_water_due
+  alias: cat.water_due
+  description: Every 15 days (anchor 2026-12-16) mark the chore pending.
+  triggers:
+  - trigger: time
+    at: "10:00:00"
+  conditions:
+  - condition: template
+    value_template: "{{ (now().date() - as_datetime('2026-12-16').date()).days % 15 == 0 }}"
+  actions:
+  - action: input_boolean.turn_on
+    target:
+      entity_id: input_boolean.cat_water_pending
+  mode: single
+- id: cat_water_remind
+  alias: cat.water_remind
+  description: Notify David and Carol daily while the chore is pending.
+  triggers:
+  - trigger: time
+    at: "10:00:30"
+  - trigger: time
+    at: "19:00:00"
+  conditions:
+  - condition: state
+    entity_id: input_boolean.cat_water_pending
+    state: "on"
+  actions:
+  - action: notify.mobile_app_david_iphone
+    continue_on_error: true  # one phone failing must not stop the other
+    data:
+      title: "Agua del gato"
+      message: "Toca cambiarle el agua a Charmander."
+      data:
+        tag: cat_water
+        actions:
+        - action: CAT_WATER_DONE
+          title: "Hecho"
+  - action: notify.mobile_app_pixel_10a
+    continue_on_error: true  # one phone failing must not stop the other
+    data:
+      title: "Agua del gato"
+      message: "Toca cambiarle el agua a Charmander."
+      data:
+        tag: cat_water
+        actions:
+        - action: CAT_WATER_DONE
+          title: "Hecho"
+  mode: single
+- id: cat_water_done
+  alias: cat.water_done
+  description: Tapping Hecho on either phone clears the chore and confirms it on both phones.
+  triggers:
+  - trigger: event
+    event_type: mobile_app_notification_action
+    event_data:
+      action: CAT_WATER_DONE
+  actions:
+  - action: input_boolean.turn_off
+    target:
+      entity_id: input_boolean.cat_water_pending
+  - action: notify.mobile_app_david_iphone
+    continue_on_error: true  # one phone failing must not stop the other
+    data:
+      title: "Agua del gato"
+      message: "Hecho. No se vuelve a avisar hasta el próximo ciclo."
+      data:
+        tag: cat_water
+  - action: notify.mobile_app_pixel_10a
+    continue_on_error: true  # one phone failing must not stop the other
+    data:
+      title: "Agua del gato"
+      message: "Hecho. No se vuelve a avisar hasta el próximo ciclo."
+      data:
+        tag: cat_water
+  mode: single
+- id: cat_litter_due
+  alias: cat.litter_due
+  description: Every 15 days (anchor 2026-12-23) mark the chore pending.
+  triggers:
+  - trigger: time
+    at: "10:00:00"
+  conditions:
+  - condition: template
+    value_template: "{{ (now().date() - as_datetime('2026-12-23').date()).days % 15 == 0 }}"
+  actions:
+  - action: input_boolean.turn_on
+    target:
+      entity_id: input_boolean.cat_litter_pending
+  mode: single
+- id: cat_litter_remind
+  alias: cat.litter_remind
+  description: Notify David and Carol daily while the chore is pending.
+  triggers:
+  - trigger: time
+    at: "10:00:30"
+  - trigger: time
+    at: "19:00:00"
+  conditions:
+  - condition: state
+    entity_id: input_boolean.cat_litter_pending
+    state: "on"
+  actions:
+  - action: notify.mobile_app_david_iphone
+    continue_on_error: true  # one phone failing must not stop the other
+    data:
+      title: "Arenero"
+      message: "Toca limpiar el arenero de Charmander."
+      data:
+        tag: cat_litter
+        actions:
+        - action: CAT_LITTER_DONE
+          title: "Hecho"
+  - action: notify.mobile_app_pixel_10a
+    continue_on_error: true  # one phone failing must not stop the other
+    data:
+      title: "Arenero"
+      message: "Toca limpiar el arenero de Charmander."
+      data:
+        tag: cat_litter
+        actions:
+        - action: CAT_LITTER_DONE
+          title: "Hecho"
+  mode: single
+- id: cat_litter_done
+  alias: cat.litter_done
+  description: Tapping Hecho on either phone clears the chore and confirms it on both phones.
+  triggers:
+  - trigger: event
+    event_type: mobile_app_notification_action
+    event_data:
+      action: CAT_LITTER_DONE
+  actions:
+  - action: input_boolean.turn_off
+    target:
+      entity_id: input_boolean.cat_litter_pending
+  - action: notify.mobile_app_david_iphone
+    continue_on_error: true  # one phone failing must not stop the other
+    data:
+      title: "Arenero"
+      message: "Hecho. No se vuelve a avisar hasta el próximo ciclo."
+      data:
+        tag: cat_litter
+  - action: notify.mobile_app_pixel_10a
+    continue_on_error: true  # one phone failing must not stop the other
+    data:
+      title: "Arenero"
+      message: "Hecho. No se vuelve a avisar hasta el próximo ciclo."
+      data:
+        tag: cat_litter
   mode: single
 - id: presence_restore_on_arrival
   alias: presence.restore_on_arrival
