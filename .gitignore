@@ -24,6 +24,8 @@ ha/deps/
 ha/llmvision/
 ha/media/
 ha/tts/
+# SSH key pair HA uses to suspend the ASUS (shell_command.asus_power); the private key must never be committed
+ha/ssh/
 
 # Zigbee2MQTT runtime data (contains network key)
 zigbee2mqtt/

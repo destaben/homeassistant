@@ -70,7 +70,8 @@ ender_jog:
           mode: box
   sequence:
   - condition: template
-    value_template: "{{ states('sensor.ender_3_v3_se_current_print_state') not in ['printing', 'paused'] }}"
+    # only from a known idle state: unavailable/unknown (Moonraker down mid-print) must not allow a move
+    value_template: "{{ states('sensor.ender_3_v3_se_current_print_state') in ['standby', 'complete', 'cancelled', 'error'] }}"
   # Both fields go into G-code: only X/Y and a plain number within the bed size, so no other command can be appended.
   - condition: template
     value_template: >-
