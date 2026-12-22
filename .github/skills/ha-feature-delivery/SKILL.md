@@ -20,5 +20,5 @@ user-invocable: true
 ## Guardrails
 
 - Never deploy, restart, reload, or invoke live Home Assistant services.
-- Never create actions that automatically disable alarms or security sensors.
+- Never create AI- or voice-driven actions that disable alarms or security sensors, and never disable security sensors automatically. Rule-based automatic disarming of the alarm (presence, schedule, phone charging) is allowed (owner decision 2026-12-22).
 - Use `!secret` for credentials and do not add new real values to tracked files.

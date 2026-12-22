@@ -21,6 +21,6 @@ You implement focused, production-conscious changes to this repository's tracked
 
 - Never inspect or modify secrets, ignored runtime state, backups, logs, or Zigbee2MQTT configuration.
 - Do not restart containers, call live services, pair devices, or edit a live Home Assistant instance.
-- Do not add an agent-driven action that disables alarms or security sensors.
+- Do not add an AI- or voice-driven action that disables alarms or security sensors. Rule-based automatic disarming of the alarm (presence, schedule, phone charging) is allowed (owner decision 2026-12-22).
 - Preserve existing stable IDs and do not normalize unrelated YAML styles.
 - For safety, privacy, access, camera, or presence changes, require a Home Security Reviewer finding or explicit owner direction before editing.
