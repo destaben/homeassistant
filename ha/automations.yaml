@@ -1868,8 +1868,10 @@
         notify_por_persona:
           david: notify.mobile_app_david_iphone
           carol: notify.mobile_app_pixel_10a
-        raw: "{{ states('input_text.progreso_vivo_activos') }}"
-        activos: "{{ (raw | from_json) if raw.startswith('{') else {} }}"
+        # one template: as its own variable the stored "{...}" would be turned into a dict by Home Assistant
+        activos: >-
+          {%- set raw = states('input_text.progreso_vivo_activos') | string -%}
+          {{ (raw | from_json) if raw.startswith('{') else {} }}
         mias: "{{ activos.keys() | select('match', '.*:' ~ persona ~ '$') | list }}"
     - repeat:
         for_each: "{{ mias }}"
