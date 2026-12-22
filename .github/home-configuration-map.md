@@ -65,8 +65,8 @@ defines these configuration-owned capabilities:
   first and put back afterwards (the comment above the scripts lists the
   hallway bulb quirks they work around).
 - `input_boolean.alarm_silent_arm` mutes the spoken alarm enable/disable
-  announcements while the night routine arms the alarm and while
-  `night.disarm_alarm_when_phones_unplugged` silently disarms it in the morning.
+  announcements while `night.arm_alarm` arms the alarm and while
+  `alarm.disarm_morning` disarms it.
 - Three automations use the Gemini AI Task entity: `alarm.person_described`
   (scene description to both phones while the alarm is on, never identity),
   `ender.ai_failure_watch` (despacho camera check every 10 minutes, skipped in camera privacy mode, while
@@ -137,12 +137,16 @@ Source: [`ha/automations.yaml`](../ha/automations.yaml).
 - `alarm.security_alert`: with the alarm on, a door or window opening sounds
   the speakers, moves the camera to the entry preset, takes a snapshot and
   sends a critical push to both phones, at most once every 5 minutes.
-- Night arming requires both configured phone-battery signals, both configured
-  people at home, the alarm disabled, and all tracked contacts closed. If a
-  contact is open or unavailable, it announces the reason rather than arming.
+- `night.arm_alarm` arms silently from 23:00 with both people home, on the
+  Pixel going on its charger or the bedroom lamp going off, or at 01:00 unless
+  the salon TV is on. An open or unavailable contact is spoken at bedtime or
+  pushed at 01:00 instead of arming. `alarm.disarm_morning` disarms silently
+  after 05:30 with someone home (kitchen presence, bedroom lamp on, or 09:00).
+  See [`docs/presence.md`](../docs/presence.md).
 - `alarm.person_detected` pushes a salon snapshot to both phones when the
-  camera detects a person while the alarm is on (5-minute cooldown, no siren);
-  `alarm.person_described` adds a one-sentence Gemini description.
+  camera detects a person while the alarm is on and nobody is home (5-minute
+  cooldown, no siren); `alarm.person_described` adds a one-sentence Gemini
+  description. At night, with people home, only doors and windows count.
 
 Changes involving people, doors, windows, cameras, alarms, push notifications,
 or MQTT exposure require a Home Security Reviewer assessment before editing.
