@@ -227,6 +227,32 @@ light_show_start:
                   target:
                     entity_id: scene.light_show_on
                   continue_on_error: true
+        # bulbs that are white through an effect (the bedroom Yeelight, Xiaomi MIoT: effect «Day») keep reporting their
+        # last colour, so the snapshot would bring that colour back: their white is saved apart (see light_show_stop)
+        - variables:
+            white: >-
+              {%- set ns = namespace(l=[]) -%}
+              {%- for e in on_list if state_attr(e, 'effect') in ['Day'] -%}
+                {%- set ns.l = ns.l + [(e, {'state': 'on', 'color_mode': 'color_temp',
+                    'color_temp_kelvin': (state_attr(e, 'color_temp_kelvin') or state_attr(e, 'light.color_temperature') or 4000) | int,
+                    'brightness': (state_attr(e, 'brightness') or 255) | int})] -%}
+              {%- endfor -%}
+              {{ dict(ns.l) }}
+        - if: "{{ white | length > 0 }}"
+          then:
+            - action: scene.create
+              data:
+                scene_id: light_show_white
+                entities: "{{ white }}"
+          else:
+            - if:
+                - condition: template
+                  value_template: "{{ states.scene.light_show_white is defined and states.scene.light_show_white is not none }}"
+              then:
+                - action: scene.delete
+                  target:
+                    entity_id: scene.light_show_white
+                  continue_on_error: true
     - action: input_select.select_option
       target:
         entity_id: input_select.light_show
@@ -278,6 +304,18 @@ light_show_stop:
           target:
             entity_id: scene.light_show_before
           continue_on_error: true
+        # bulbs that were white through an effect: the snapshot put their stale colour back; a colour temperature is
+        # what switches them back to white (their effect alone does not), last so that it wins
+        - if:
+            - condition: template
+              value_template: "{{ states.scene.light_show_white is defined and states.scene.light_show_white is not none }}"
+          then:
+            - delay:
+                seconds: 2
+            - action: scene.turn_on
+              target:
+                entity_id: scene.light_show_white
+              continue_on_error: true
 light_show_run:
   alias: light_show_run
   description: "Runs one light show (called by light_show_start). Looping shows stop by themselves after 20 minutes."
