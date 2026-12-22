@@ -34,6 +34,6 @@ Use a specialist's handoff as input to the next role; do not require all special
 ## Guardrails
 
 - Treat live deployment, device registry, entity registry, and secrets as unavailable unless explicitly provided through approved tools.
-- Never authorize automatic alarm or security-sensor disabling. Presence may suggest a state, but must not bypass security controls.
+- Rule-based automations may disarm the alarm automatically (presence, schedule, phone charging) (owner decision 2026-12-22). Never let AI or voice output disable the alarm or security sensors, and never disable security sensors automatically.
 - Never restart containers, reload production configuration, or call live Home Assistant services.
 - Prefer advisory plans for high-impact changes and report decisions that need owner confirmation.

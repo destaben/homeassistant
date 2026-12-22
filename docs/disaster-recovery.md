@@ -37,7 +37,8 @@ Do not run a restore host against the production Zigbee coordinator or network u
    pip install yamllint
    yamllint -c .yamllint.yml \
      ha/configuration.yaml ha/automations.yaml ha/scripts.yaml \
-     ha/scenes.yaml ha/ui-lovelace.yaml
+     ha/scenes.yaml ha/ui-lovelace.yaml ha/secrets.yaml.example \
+     docker-compose.yaml .yamllint.yml .github/workflows/*.yml .github/ISSUE_TEMPLATE/*.yml
    docker compose config --quiet
    ```
 
@@ -69,5 +70,5 @@ The tracked configuration intentionally leaves these decisions pending a live ve
 - The ESPHome dashboard (port `6052`) is reachable on the whole LAN over plain HTTP with a login (accepted 2026-12-20: no root on the host for a firewall rule, as for Home Assistant `8123` and Zigbee2MQTT `8082`). Revisit it if it ever needs to be reachable from outside the LAN.
 - Restrict Mosquitto and Zigbee2MQTT port bindings only after identifying every required LAN client and administration path.
 - Verify whether Home Assistant still needs host networking, `NET_ADMIN`, `NET_RAW`, and an unconfined AppArmor profile before removing any of them. `NET_ADMIN` is required by `tuya_beacon_p1` to send its Bluetooth adverts (see [tuya-beacon-p1.md](tuya-beacon-p1.md)).
-- Confirm the intended alarm policy for presence-based disarming and manual overrides. The nighttime routine fails closed when a monitored door or window is open or unavailable.
+- Alarm policy (owner decision 2026-12-22): rule-based automations may disarm the alarm automatically (presence, schedule, phone charging); AI or voice output may not. The nighttime routine does not arm when a monitored door or window is open or unavailable, and says or pushes why.
 - Verify the configured TTS provider and both speaker entities with a live announcement test. The provider and integration setup are runtime state, not tracked YAML.

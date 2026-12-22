@@ -9,10 +9,15 @@ on:
       - "docker-compose.yaml"
       - "mosquitto/config/mosquitto.conf"
       - ".yamllint.yml"
-      - ".github/workflows/validate.yml"
+      - ".github/workflows/**"
+      - ".github/ISSUE_TEMPLATE/**"
       - "ha/secrets.yaml.example"
       - "ha/custom_components/tuya_beacon_p1/**"
       - "tests/**"
+
+# Read-only token: these jobs only check out and validate.
+permissions:
+  contents: read
 
 jobs:
   yaml-lint:
@@ -31,7 +36,12 @@ jobs:
             ha/automations.yaml \
             ha/scripts.yaml \
             ha/scenes.yaml \
-            ha/ui-lovelace.yaml
+            ha/ui-lovelace.yaml \
+            ha/secrets.yaml.example \
+            docker-compose.yaml \
+            .yamllint.yml \
+            .github/workflows/*.yml \
+            .github/ISSUE_TEMPLATE/*.yml
 
   docker-compose-validate:
     name: Docker Compose Validate
@@ -75,22 +85,32 @@ jobs:
     runs-on: ubuntu-latest
     # Device-registry references (device_id) only resolve in a live HA instance,
     # so those automations log setup errors here without failing the check.
-    # Syntax and configuration errors still fail the job ("Failed config").
+    # Syntax and configuration errors fail the job ("Failed config"), and so do
+    # warnings such as an invalid integration option or an unknown integration.
     steps:
       - uses: actions/checkout@v4
 
-      - name: Write HA version file
-        run: echo "2026.12.2" > ha/.HA_VERSION
-
-      - name: Create dummy secrets.yaml for CI
+      - name: Prepare the config folder
+        id: prep
         run: |
-          if [ -f ha/secrets.yaml.example ]; then
-            cp ha/secrets.yaml.example ha/secrets.yaml
-          else
-            touch ha/secrets.yaml
-          fi
+          # Same version as the image tag in docker-compose.yaml, so CI checks what production runs.
+          version=$(grep -oE 'home-assistant/home-assistant:[0-9][0-9.]*' docker-compose.yaml | cut -d: -f2)
+          test -n "$version" || { echo "::error::no Home Assistant image tag in docker-compose.yaml"; exit 1; }
+          echo "Home Assistant $version"
+          echo "$version" > ha/.HA_VERSION
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # Placeholder secrets: the real secrets.yaml never leaves the host.
+          cp ha/secrets.yaml.example ha/secrets.yaml
+          # allowlist_external_dirs entries must exist (the cat detector's private scratch folder on the host).
+          mkdir -p ha/faceid_tmp
 
       - name: Run Home Assistant config check
-        uses: frenck/action-home-assistant@v1
-        with:
-          path: ./ha
+        # The config is mounted at /config, as in production, so absolute /config/... paths
+        # (allowlist_external_dirs, media_dirs) resolve. A generic action mounting the checkout
+        # elsewhere would reject them.
+        env:
+          HA_VERSION: ${{ steps.prep.outputs.version }}
+        run: |
+          docker run --rm --entrypoint "" -v "$PWD/ha:/config" \
+            "ghcr.io/home-assistant/home-assistant:$HA_VERSION" \
+            python -m homeassistant --script check_config --config /config --fail-on-warnings
