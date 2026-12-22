@@ -21,7 +21,8 @@ repository's Home Assistant configuration takes part, because Home Assistant is 
 
 ## Safety rules (enforced by the tooling)
 
-- Never poll the distributor: it is contacted only on the owner's command, at most twice per attempt (status, re-arm).
+- Never poll the distributor. It is contacted only on the owner's command: one meter reading, then, only if the ICP
+  tripped, the re-arm and one more reading to check it.
 - 15 minute cooldown and at most 3 attempts per day, checked under a lock before any login; an unreadable attempts
   record blocks re-arming.
 - Commands older than 10 minutes, or from the future, are ignored, and a command never runs twice.
