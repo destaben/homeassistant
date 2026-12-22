@@ -1,4 +1,8 @@
 homeassistant:
+  # Media served as /media/local/... needs a login, unlike /config/www (/local/...), so camera snapshots live
+  # here. Inside the persistent ./ha mount, unlike the container's default /media. Media dirs are allowlisted.
+  media_dirs:
+    local: /config/media
   customize:
     sensor.meshtastic_d3st_2661074868_stats_nodes_online:
       state_class: measurement
@@ -41,7 +45,13 @@ recorder:
 shell_command:
   # ASUS laptop: suspend over SSH with a restricted key (forced command on the ASUS, user and address in the secret).
   asus_power: !secret asus_power_cmd
-  cleanup_alarm_snapshots: "find /config/www/snapshots -maxdepth 1 -type f -name 'alarm_*.jpg' -mtime +30 -delete"
+  # Alarm photos expire after 30 days. The old public folder (/config/www/snapshots, used before media_dirs) loses
+  # every photo older than 30 days, printer photos included. Exits 1 if a find fails.
+  cleanup_alarm_snapshots: >-
+    rc=0;
+    if [ -d /config/media/snapshots ]; then find /config/media/snapshots -maxdepth 1 -type f -name 'alarm_*.jpg' -mtime +30 -delete || rc=1; fi;
+    if [ -d /config/www/snapshots ]; then find /config/www/snapshots -maxdepth 1 -type f -name '*.jpg' -mtime +30 -delete || rc=1; fi;
+    exit $rc
   # Cat-only detector (homelab-infra face-recognition service): the command holds the service URL and token.
   faceid_analyze: !secret faceid_analyze_cmd
   faceid_cleanup_cat: "rm -f /config/faceid_tmp/cat.jpg"

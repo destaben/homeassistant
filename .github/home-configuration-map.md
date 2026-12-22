@@ -42,7 +42,11 @@ defines these configuration-owned capabilities:
 - Recorder, history, logbook, API, and Assist pipeline support are enabled.
 - `input_datetime.charmander_last_seen` and the `Charmander visto` / `Charmander horas` template sensors hold
   the cat detector's last sighting (see Cameras and Media).
-- A snapshot-retention shell command removes old alarm snapshots.
+- Camera snapshots are stored in `/config/media/snapshots` (media source
+  `local`, login required; never `/config/www`, which is public), and
+  notifications attach them as `/media/local/snapshots/...`. A retention shell
+  command removes alarm snapshots older than 30 days, and every photo older than
+  30 days left in the old public `/config/www/snapshots` folder.
 - `script.anunciar` speaks a message with the Gemini TTS engine on the Cast
   speakers (`donde`: `dormitorio`, `despacho` or `todos` = both, default
   `todos`; an unknown room, including `salon`, logs a warning and speaks

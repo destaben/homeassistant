@@ -470,7 +470,7 @@
   - action: camera.snapshot
     metadata: {}
     data:
-      filename: /config/www/snapshots/alarm_{{ now().strftime('%Y%m%d_%H%M%S') }}.jpg
+      filename: /config/media/snapshots/alarm_{{ now().strftime('%Y%m%d_%H%M%S') }}.jpg
     target:
       device_id: 8e72263c49d90a31e36428bb6fbc4b52
 - id: b19af9c8d7734b5b99db56a0c6a14c0f
@@ -775,7 +775,7 @@
   - target:
       entity_id: camera.tapo_camera_2f13_hd_stream
     data:
-      filename: /config/www/snapshots/alarm_{{ snapshot_ts }}.jpg
+      filename: /config/media/snapshots/alarm_{{ snapshot_ts }}.jpg
     action: camera.snapshot
     continue_on_error: true
   - delay:
@@ -786,7 +786,7 @@
         la alarma está activa'
       data:
         attachment:
-          url: http://192.168.1.222:8123/local/snapshots/alarm_{{ snapshot_ts }}.jpg
+          url: /media/local/snapshots/alarm_{{ snapshot_ts }}.jpg
         push:
           sound:
             name: default
@@ -800,8 +800,8 @@
       message: '{{ trigger.to_state.attributes.friendly_name }} activado mientras
         la alarma está activa'
       data:
-        attachment:
-          url: http://192.168.1.222:8123/local/snapshots/alarm_{{ snapshot_ts }}.jpg
+        # Android ignores the iOS "attachment" key; it reads "image".
+        image: /media/local/snapshots/alarm_{{ snapshot_ts }}.jpg
         push:
           sound:
             name: default
@@ -1181,7 +1181,7 @@
       to: "on"
   conditions: []
   variables:
-    snapshot_path: "/config/www/snapshots/humo_impresora_{{ now().strftime('%Y%m%d_%H%M%S') }}.jpg"
+    snapshot_path: "/config/media/snapshots/humo_impresora_{{ now().strftime('%Y%m%d_%H%M%S') }}.jpg"
   actions:
     - choose:
         - conditions:
@@ -1225,7 +1225,7 @@
         message: "Foto tomada tras la alarma de humo (si la cámara está disponible)."
         data:
           attachment:
-            url: "{{ snapshot_path | replace('/config/www', '/local') }}"
+            url: "{{ snapshot_path | replace('/config/media', '/media/local') }}"
   mode: single
 
 - id: clean_after_occupancy
@@ -1277,7 +1277,7 @@
   conditions: []
   actions:
     - variables:
-        snapshot_path: "/config/www/snapshots/impresion_terminada_{{ now().strftime('%Y%m%d_%H%M%S') }}.jpg"
+        snapshot_path: "/config/media/snapshots/impresion_terminada_{{ now().strftime('%Y%m%d_%H%M%S') }}.jpg"
     - action: camera.snapshot
       continue_on_error: true  # a missing camera must never block the alert
       target:
@@ -1290,7 +1290,7 @@
         message: "Print finished."
         data:
           attachment:
-            url: "{{ snapshot_path | replace('/config/www', '/local') }}"
+            url: "{{ snapshot_path | replace('/config/media', '/media/local') }}"
   mode: single
 
 - id: vacuum_error_notify
@@ -1518,7 +1518,7 @@
       target:
         entity_id: camera.tapo_camera_2f13_hd_stream
       data:
-        filename: "/config/www/snapshots/alarm_{{ snapshot_ts }}.jpg"
+        filename: "/config/media/snapshots/alarm_{{ snapshot_ts }}.jpg"
       continue_on_error: true
     - delay:
         seconds: 2
@@ -1528,13 +1528,13 @@
         message: "La cámara del salón ha detectado a alguien con la alarma activa"
         data:
           attachment:
-            url: "http://192.168.1.222:8123/local/snapshots/alarm_{{ snapshot_ts }}.jpg"
+            url: "/media/local/snapshots/alarm_{{ snapshot_ts }}.jpg"
     - action: notify.mobile_app_pixel_10a
       data:
         title: "Persona detectada"
         message: "La cámara del salón ha detectado a alguien con la alarma activa"
         data:
-          image: "/local/snapshots/alarm_{{ snapshot_ts }}.jpg"
+          image: "/media/local/snapshots/alarm_{{ snapshot_ts }}.jpg"
   mode: single
 
 - id: alarm_person_described
@@ -1645,7 +1645,7 @@
     - condition: template
       value_template: "{{ revision is defined and revision.data is defined and revision.data.fallo | default(false) }}"
     - variables:
-        snapshot_path: "/config/www/snapshots/impresion_fallo_{{ now().strftime('%Y%m%d_%H%M%S') }}.jpg"
+        snapshot_path: "/config/media/snapshots/impresion_fallo_{{ now().strftime('%Y%m%d_%H%M%S') }}.jpg"
     - action: camera.snapshot
       continue_on_error: true
       target:
@@ -1658,7 +1658,7 @@
         message: "{{ revision.data.motivo }} ({{ states('sensor.ender_3_v3_se_progress') }} %)"
         data:
           attachment:
-            url: "{{ snapshot_path | replace('/config/www', '/local') }}"
+            url: "{{ snapshot_path | replace('/config/media', '/media/local') }}"
     - delay: "00:30:00"
   mode: single
   max_exceeded: silent
