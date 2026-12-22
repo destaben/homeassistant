@@ -40,10 +40,12 @@ recorder:
   purge_keep_days: 7
 
 shell_command:
-  # Also sweeps the old public folder (/config/www/snapshots), so photos left there by earlier versions still expire.
+  # Alarm photos expire after 30 days. The old public folder (/config/www/snapshots, used before media_dirs) loses
+  # every photo older than 30 days, printer photos included. Exits 1 if a find fails.
   cleanup_alarm_snapshots: >-
-    rc=0; for d in /config/media/snapshots /config/www/snapshots; do
-    [ -d "$d" ] || continue; find "$d" -maxdepth 1 -type f -name 'alarm_*.jpg' -mtime +30 -delete || rc=1; done;
+    rc=0;
+    if [ -d /config/media/snapshots ]; then find /config/media/snapshots -maxdepth 1 -type f -name 'alarm_*.jpg' -mtime +30 -delete || rc=1; fi;
+    if [ -d /config/www/snapshots ]; then find /config/www/snapshots -maxdepth 1 -type f -name '*.jpg' -mtime +30 -delete || rc=1; fi;
     exit $rc
 
 assist_pipeline:
