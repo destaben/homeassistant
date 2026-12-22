@@ -318,7 +318,9 @@ light_show_stop:
               continue_on_error: true
 light_show_run:
   alias: light_show_run
-  description: "Runs one light show (called by light_show_start). Looping shows stop by themselves after 20 minutes."
+  description: >-
+    Runs one light show (called by light_show_start). Looping shows stop by themselves after 20 minutes; «musica»
+    after 15 minutes with nothing playing, or 3 hours at most.
   mode: restart
   fields:
     show:
