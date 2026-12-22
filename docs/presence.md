@@ -20,11 +20,11 @@ is treated as a GPS error; farther away the Wi-Fi reading is ignored because it 
 
 ## Night arming and morning disarm (2026-12-22)
 
-Measured over the week before: the iPhone almost never reports its charging state at night, the Pixel charges on about
+Measured over the week before: the iPhone almost never reports its charging state at night (its data and Wi-Fi are off), the Pixel charges on about
 half the nights, and the hallway and salon motion sensors fire all night (the cat). So:
 - `night.arm_alarm` arms silently from 23:00, with both people home, on the first bedtime signal (the Pixel's
-  `charger_type` leaves `none`, or the bedroom lamp goes off or is cut at the wall), or at 01:00 at the latest if the
-  salon TV is off. With a door or window open it speaks which one at bedtime, or sends a push at 01:00.
+  `charger_type` leaves `none`, or the bedroom lamp goes off or is cut at the wall), or at 01:00 at the latest unless the
+  salon TV is on. With a door or window open it speaks which one at bedtime, or sends a push at 01:00.
 - `alarm.disarm_morning` disarms silently after 05:30, while someone is home, on kitchen presence or the bedroom lamp
   switched on, or at 09:00 at the latest. `alarm.disarm_when_phone_unplugged_morning` (spoken, from 05:30) still works alongside it.
 - `presence.alarm_disarm` disarms on an arrival when the house was empty, or when that person had been away for 10
