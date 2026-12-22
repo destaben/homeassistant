@@ -26,6 +26,6 @@ half the nights, and the hallway and salon motion sensors fire all night (the ca
   `charger_type` leaves `none`, or the bedroom lamp goes off or is cut at the wall), or at 01:00 at the latest if the
   salon TV is off. With a door or window open it speaks which one at bedtime, or sends a push at 01:00.
 - `alarm.disarm_morning` disarms silently after 05:30, while someone is home, on kitchen presence or the bedroom lamp
-  switched on, or at 09:00 at the latest. `alarm.disarm_when_phone_unplugged_morning` still works alongside it.
-- `presence.alarm_disarm` only reacts to a real arrival (away 10 minutes, home 2 minutes), and `home.empty` only arms
-  after both have been away for 10 minutes, so a presence sensor flickering for a few minutes neither arms nor disarms.
+  switched on, or at 09:00 at the latest. `alarm.disarm_when_phone_unplugged_morning` (spoken, from 05:30) still works alongside it.
+- `presence.alarm_disarm` only reacts to a real arrival (the house was empty, or that person was away 10 minutes), and
+  `home.empty` only arms after both have been away for 10 minutes, so a presence sensor flickering for a few minutes neither arms nor disarms.

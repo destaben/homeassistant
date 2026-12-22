@@ -351,21 +351,24 @@
 - id: 3c17b2f9a2a640f894db49d8f955195c
   alias: presence.alarm_disarm
   description: >-
-    Disarm the security automation when Carol or David really comes home: away (off) for at least 10 minutes, then
-    home for 2 minutes. A presence flicker of a few minutes, or a sensor coming back from unavailable after a
-    restart, does not disarm.
+    Disarm the security automation as soon as Carol or David really comes home: the house was empty, or this
+    person was away (off) for at least 10 minutes. A presence flicker of a few minutes while the other person is
+    home, or a sensor coming back from unavailable after a restart, does not disarm. No hold time: presence turns on
+    seconds before the door opens, and a delay would sound the siren on every arrival.
   triggers:
   - entity_id:
     - binary_sensor.presence_destaben
     - binary_sensor.presence_carolmontaes
     from: 'off'
     to: 'on'
-    for: "00:02:00"
     trigger: state
   conditions:
   - condition: template
     value_template: >-
-      {{ (trigger.to_state.last_changed - trigger.from_state.last_changed).total_seconds() >= 600 }}
+      {{ expand('binary_sensor.presence_destaben', 'binary_sensor.presence_carolmontaes')
+           | rejectattr('entity_id', 'eq', trigger.entity_id)
+           | selectattr('state', 'eq', 'on') | list | count == 0
+         or (trigger.to_state.last_changed - trigger.from_state.last_changed).total_seconds() >= 600 }}
   actions:
   - target:
       entity_id: automation.alarm
@@ -804,9 +807,11 @@
     conditions:
     - condition: trigger
       id: bedtime
-    - condition: state
-      entity_id: remote.salon
-      state: 'off'
+    - condition: not
+      conditions:
+      - condition: state
+        entity_id: remote.salon
+        state: 'on'
   actions:
   - variables:
       # open (or unavailable) doors and windows, as words; empty when all are closed
@@ -997,8 +1002,8 @@
 - id: disarm_alarm_when_phone_unplugged
   alias: alarm.disarm_when_phone_unplugged_morning
   description: >-
-    Disarms the alarm in the morning when a phone is unplugged. Counterpart of
-    night.arm_alarm_when_phones_charging.
+    Disarms the alarm in the morning when a phone is unplugged (spoken and pushed). Works alongside the silent
+    alarm.disarm_morning; both start at 05:30. Counterpart of night.arm_alarm.
   triggers:
     - trigger: state
       entity_id:
@@ -1007,7 +1012,7 @@
       for: "00:02:00"
   conditions:
     - condition: time
-      after: "05:00:00"
+      after: "05:30:00"
       before: "09:00:00"
     - condition: state
       entity_id: automation.alarm
