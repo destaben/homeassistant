@@ -618,12 +618,17 @@
     - unknown
     - unavailable
     trigger: state
-  conditions: []
+  conditions:
+  # it rings both phones at any hour: one alert per hour, even if the warning moves between two warning states
+  - condition: template
+    value_template: '{{ this.attributes.last_triggered is none or (now() - this.attributes.last_triggered).total_seconds()
+      > 3600 }}'
   actions:
-  - action: notify.mobile_app_david_iphone
+  - action: script.aviso_urgente
     data:
-      message: "Aviso de agua de la aspiradora: {{ trigger.to_state.state }}"
-      title: Aspiradora
+      titulo: Aspiradora
+      mensaje: "Aviso de agua de la aspiradora: {{ trigger.to_state.state }}"
+      icono: mdi:water-alert
   mode: single
 - id: '1728732831838'
   alias: Tag mesa_salon is scanned
@@ -780,36 +785,12 @@
     continue_on_error: true
   - delay:
       seconds: 2
-  - data:
-      title: "\U0001F6A8 ALARMA ACTIVADA"
-      message: '{{ trigger.to_state.attributes.friendly_name }} activado mientras
-        la alarma está activa'
-      data:
-        attachment:
-          url: /media/local/snapshots/alarm_{{ snapshot_ts }}.jpg
-        push:
-          sound:
-            name: default
-            critical: 1
-            volume: 1.0
-        notification_icon: mdi:alarm-light
-        color: red
-    action: notify.mobile_app_david_iphone
-  - data:
-      title: "\U0001F6A8 ALARMA ACTIVADA"
-      message: '{{ trigger.to_state.attributes.friendly_name }} activado mientras
-        la alarma está activa'
-      data:
-        # Android ignores the iOS "attachment" key; it reads "image".
-        image: /media/local/snapshots/alarm_{{ snapshot_ts }}.jpg
-        push:
-          sound:
-            name: default
-            critical: 1
-            volume: 1.0
-        notification_icon: mdi:alarm-light
-        color: red
-    action: notify.mobile_app_pixel_10a
+  - action: script.aviso_urgente
+    data:
+      titulo: "\U0001F6A8 ALARMA ACTIVADA"
+      mensaje: '{{ trigger.to_state.attributes.friendly_name }} activado mientras la alarma está activa'
+      imagen: /media/local/snapshots/alarm_{{ snapshot_ts }}.jpg
+      icono: mdi:alarm-light
   mode: single
 - id: meshtastic_public_broadcast_event
   alias: meshtastic.public_broadcast_event
@@ -1173,8 +1154,8 @@
   alias: smoke.printing_alert
   description: >-
     On smoke: if the printer is printing, pause it, turn the heaters off and sound
-    the sirens; then a critical iPhone notification; the printer photo comes last
-    in a separate notification.
+    the sirens; then an urgent alert to both phones (script.aviso_urgente); the
+    printer photo comes last in a separate notification.
   triggers:
     - trigger: state
       entity_id: binary_sensor.smoke_detector_smoke
@@ -1204,13 +1185,11 @@
                 entity_id:
                   - siren.tapo_camera_2f13_siren
                   - siren.tapo_camera_3ca0_siren
-    - action: notify.mobile_app_david_iphone
+    - action: script.aviso_urgente
       data:
-        title: "Smoke detected!"
-        message: "Smoke detected. Printer state: {{ states('sensor.ender_3_v3_se_current_print_state') }}."
-        data:
-          push:
-            interruption-level: critical
+        titulo: "🔥 Humo en casa"
+        mensaje: "El detector de humo ha saltado. Impresora: {{ states('sensor.ender_3_v3_se_current_print_state') }}."
+        icono: mdi:smoke-detector-variant-alert
     # The photo comes last so a slow or missing camera never delays the safety actions or the critical push.
     - action: camera.snapshot
       continue_on_error: true  # a missing camera must never block the alert
@@ -1226,6 +1205,13 @@
         data:
           attachment:
             url: "{{ snapshot_path | replace('/config/media', '/media/local') }}"
+    - action: notify.mobile_app_pixel_10a
+      continue_on_error: true
+      data:
+        title: "Humo: foto de la impresora"
+        message: "Foto tomada tras la alarma de humo (si la cámara está disponible)."
+        data:
+          image: "{{ snapshot_path | replace('/config/media', '/media/local') }}"
   mode: single
 
 - id: clean_after_occupancy
@@ -1303,10 +1289,11 @@
     - condition: template
       value_template: "{{ trigger.to_state.state not in ['no_error', 'unavailable', 'unknown'] }}"
   actions:
-    - action: notify.mobile_app_david_iphone
+    - action: script.aviso_urgente
       data:
-        title: "Vacuum: error"
-        message: "Vacuum error: {{ trigger.to_state.state }}."
+        titulo: "Aspiradora: error"
+        mensaje: "La aspiradora avisa de un error: {{ trigger.to_state.state }}."
+        icono: mdi:robot-vacuum-alert
   mode: single
 - id: cat_water_due
   alias: cat.water_due
@@ -1522,19 +1509,12 @@
       continue_on_error: true
     - delay:
         seconds: 2
-    - action: notify.mobile_app_david_iphone
+    - action: script.aviso_urgente
       data:
-        title: "Persona detectada"
-        message: "La cámara del salón ha detectado a alguien con la alarma activa"
-        data:
-          attachment:
-            url: "/media/local/snapshots/alarm_{{ snapshot_ts }}.jpg"
-    - action: notify.mobile_app_pixel_10a
-      data:
-        title: "Persona detectada"
-        message: "La cámara del salón ha detectado a alguien con la alarma activa"
-        data:
-          image: "/media/local/snapshots/alarm_{{ snapshot_ts }}.jpg"
+        titulo: "Persona detectada"
+        mensaje: "La cámara del salón ha detectado a alguien con la alarma activa"
+        imagen: "/media/local/snapshots/alarm_{{ snapshot_ts }}.jpg"
+        icono: mdi:cctv
   mode: single
 
 - id: alarm_person_described

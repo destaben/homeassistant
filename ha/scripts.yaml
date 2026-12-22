@@ -628,8 +628,8 @@ progreso_vivo:
   description: >-
     Starts, updates or ends a Live Activity (iPhone) / Live Update (Android) with the same tag on each phone.
     Per person: input_boolean.progreso_vivo_<person> off means nothing is shown (and a running one is cleared);
-    in Do Not Disturb (iOS Focus, Android DND, or 23:00-08:00) no new activity starts, because the first push of an
-    activity always alerts, while one already running keeps updating silently. iOS ends activities after 8 h, so one
+    at night (23:00-08:00, or the alarm armed with someone home) no new activity starts, because the first push of
+    an activity always alerts, while one already running keeps updating silently. iOS ends activities after 8 h, so one
     running for 7.5 h is restarted.
   mode: queued
   max: 10
@@ -677,13 +677,14 @@ progreso_vivo:
           - key: david
             notify: notify.mobile_app_david_iphone
             switch: input_boolean.progreso_vivo_david
-            dnd: "{{ is_state('binary_sensor.david_iphone_focus', 'on') }}"
           - key: carol
             notify: notify.mobile_app_pixel_10a
             switch: input_boolean.progreso_vivo_carol
-            # Android companion "Do Not Disturb" sensor (enable it in the app); unavailable counts as not in DND.
-            dnd: "{{ states('sensor.pixel_10a_do_not_disturb_sensor') not in ['off', 'unavailable', 'unknown'] }}"
-        quiet_hours: "{{ now().hour >= 23 or now().hour < 8 }}"
+        # Night, decided by Home Assistant (the phones stay on at night for the urgent alerts): 23:00-08:00, or the
+        # alarm armed with someone home (gone to bed earlier).
+        quiet_hours: >-
+          {{ now().hour >= 23 or now().hour < 8
+             or (is_state('automation.alarm', 'on') and is_state('binary_sensor.home_occupancy', 'on')) }}
         ending: "{{ end | default(false) | bool }}"
     - repeat:
         for_each: "{{ people }}"
@@ -695,7 +696,7 @@ progreso_vivo:
               running: "{{ key in active }}"
               started: "{{ active.get(key, 0) | int(0) }}"
               enabled: "{{ is_state(repeat.item.switch, 'on') }}"
-              in_dnd: "{{ repeat.item.dnd | bool or quiet_hours }}"
+              in_dnd: "{{ quiet_hours }}"
               expired: "{{ running and (now().timestamp() - started) > 27000 }}"
           - choose:
               # End it: asked to (always sent, even when this phone is not in the list: clearing is harmless and a
@@ -754,3 +755,56 @@ progreso_vivo:
                       entity_id: input_text.progreso_vivo_activos
                     data:
                       value: "{{ dict(active, **{key: now().timestamp() | int}) | to_json }}"
+
+aviso_urgente:
+  alias: Aviso urgente a los dos móviles
+  description: >-
+    Sends an alert that must be heard at any hour to both phones: critical on the iPhone (sounds even muted or in a
+    Focus) and through the alarm stream on Android (ttl 0, high priority: rings even on silent or vibrate). Used by the
+    alarm, person-with-the-alarm-armed, smoke, vacuum error and vacuum water alerts.
+  mode: parallel
+  max: 10
+  fields:
+    titulo:
+      description: Title.
+      required: true
+      selector:
+        text:
+    mensaje:
+      description: Text.
+      required: true
+      selector:
+        text:
+    imagen:
+      description: Optional picture, as a /media/local/... path.
+      selector:
+        text:
+    icono:
+      description: mdi icon.
+      selector:
+        icon:
+  sequence:
+    - variables:
+        img: "{{ imagen | default('', true) }}"
+        icon: "{{ icono | default('mdi:alert', true) }}"
+    - action: notify.mobile_app_david_iphone
+      continue_on_error: true  # one phone failing must not stop the other
+      data:
+        title: "{{ titulo }}"
+        message: "{{ mensaje }}"
+        data: >-
+          {%- set d = {'push': {'sound': {'name': 'default', 'critical': 1, 'volume': 1.0},
+                                'interruption-level': 'critical'},
+                       'notification_icon': icon} -%}
+          {%- if img -%}{%- set d = dict(d, attachment={'url': img}) -%}{%- endif -%}
+          {{- d -}}
+    - action: notify.mobile_app_pixel_10a
+      continue_on_error: true
+      data:
+        title: "{{ titulo }}"
+        message: "{{ mensaje }}"
+        data: >-
+          {%- set d = {'ttl': 0, 'priority': 'high', 'channel': 'alarm_stream', 'notification_icon': icon,
+                       'color': 'red'} -%}
+          {%- if img -%}{%- set d = dict(d, image=img) -%}{%- endif -%}
+          {{- d -}}

@@ -19,21 +19,20 @@ Updates".
 ## Rules per phone
 
 - Switch off: nothing is shown, and a running activity is cleared.
-- Do Not Disturb: iOS Focus (`binary_sensor.david_iphone_focus`), Android Do Not Disturb
-  (`sensor.pixel_10a_do_not_disturb_sensor`), or the quiet hours 23:00-08:00. In DND no new activity starts, because
+- Night: 23:00-08:00, or the alarm armed (`automation.alarm` on) with someone home (`binary_sensor.home_occupancy`),
+  which covers going to bed earlier. Home Assistant decides it, not the phones: they stay on at night, without Focus
+  or Do Not Disturb, so the urgent alerts (`script.aviso_urgente`) are heard. At night no new activity starts, because
   the first push of an activity always alerts; one already running keeps updating silently (iOS `silent`, Android
-  `alert_once`). A DND sensor that is unavailable counts as not in DND.
-- iOS ends an activity after 8 hours, so one running for 7.5 hours is cleared and started again (not in DND).
+  `alert_once`).
+- iOS ends an activity after 8 hours, so one running for 7.5 hours is cleared and started again (not at night).
 - Ending sends `clear_notification` to both phones every time, whether or not the list says an activity runs there.
 - Tapping the activity opens the «Casa» dashboard.
 
 ## Setup after deploying
 
 1. Turn both switches on once (new `input_boolean` helpers start off).
-2. iPhone: enable the **Focus** sensor in the companion app (Settings → Companion App → Sensors) and allow Live
-   Activities for Home Assistant in iOS Settings; accept the one-time disclosure on the first activity.
-3. Android: enable the **Do Not Disturb** sensor in the companion app, then check that the entity is
-   `sensor.pixel_10a_do_not_disturb_sensor`; if the app named it differently, change the id in `script.progreso_vivo`.
+2. iPhone: allow Live Activities for Home Assistant in iOS Settings; accept the one-time disclosure on the first
+   activity.
 
 ## Limits
 
