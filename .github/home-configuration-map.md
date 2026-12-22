@@ -24,7 +24,7 @@ point. It includes [`ha/automations.yaml`](../ha/automations.yaml) and
 [`ha/scripts.yaml`](../ha/scripts.yaml), declares the YAML-mode dashboard, and
 defines these configuration-owned capabilities:
 
-- Ten `input_text` helpers: five keep the recent sanitized public Meshtastic
+- Ten `input_text` helpers: five keep the recent public Meshtastic
   activity, and five (`meshtastic_last_*`) keep each channel's latest message,
   read by the `Meshtastic Last *` template sensors.
 - Derivative and statistics sensors summarize configured Meshtastic counters.
@@ -186,13 +186,15 @@ Source: [`ha/configuration.yaml`](../ha/configuration.yaml) and
 
 - Recent public activity is shifted through five helpers after a configured
   Meshtastic event passes channel, sender-availability, and non-empty-message
-  checks. Stored messages are JSON-encoded (UTF-8, no HTML escaping) and
+  checks. Stored messages (140 characters at most, 100 for the packet writer)
+  are JSON-encoded (UTF-8, no HTML escaping) and
   shortened in 20-character steps until the JSON fits the 255-character helper.
 - Each channel's latest message goes to a `meshtastic_last_*` helper, read by
   the `Meshtastic Last *` template sensors: Bots and Test from the
   `meshtastic_message_log` event, MediumFast, Iberia and Zaragoza from the
   `meshtastic_api_packet` event (channel indexes 0, 1 and 4), which also
-  stores the hop counts exposed as `hop_start` and `hop_limit`.
+  stores the hop counts exposed as `hop_start` and `hop_limit`. Empty
+  messages are skipped, so they never overwrite the last real one.
 - The broadcast event delegates to a dedicated queued script. That script
   accepts a non-empty message of up to 240 characters, uses the configured
   channel, and requests no acknowledgement.
