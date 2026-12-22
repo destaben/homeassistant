@@ -9,8 +9,8 @@ The tracked [Compose file](docker-compose.yaml) defines these services:
 | Service | Image | Configured ports / networking |
 |---|---|---|
 | Home Assistant | `ghcr.io/home-assistant/home-assistant:2026.12.2` | Host network mode |
-| Zigbee2MQTT | `koenkk/zigbee2mqtt:2.8.0` | Host port `8082` maps to container port `8080` |
-| Mosquitto | `eclipse-mosquitto:2.0.18` (pinned by digest) | Host port `1883`; bridge network |
+| Zigbee2MQTT | `koenkk/zigbee2mqtt:2.8.0` | Frontend on `127.0.0.1:8082` only (container port `8080`, no `frontend.auth_token` set); use an SSH tunnel |
+| Mosquitto | `eclipse-mosquitto:2.0.18` (pinned by digest) | Port `1883` on loopback only (`127.0.0.1`, `::1`); bridge network |
 | Matter Hub | `ghcr.io/riddix/home-assistant-matter-hub:2.1.1` (digest-pinned) | Host network mode; web UI `8482` (login required), Matter bridge `5540` |
 | ESPHome | `ghcr.io/esphome/esphome:2026.9.1` | Host network mode; dashboard on port `6052`, login from `ESPHOME_USERNAME` and `ESPHOME_PASSWORD` in the untracked `.env` |
 
@@ -106,7 +106,7 @@ be restored.
 - Use Home Assistant `!secret` references and placeholder-only examples.
 - The broker configuration disables anonymous access. Create its password file before starting the broker and configure clients with matching credentials; never put the passwords in this README or Compose file.
 - Follow the [disaster-recovery runbook](docs/disaster-recovery.md) to back up and restore the untracked deployment data. This repository alone is not a complete recovery source.
-- See [Wake-on-LAN for closed-lid MacBooks](docs/wake-on-lan.md) for the MAC lookup and per-device setup.
+- See [Wake-on-LAN for the laptops](docs/wake-on-lan.md) for the MAC lookup and per-device setup.
 - See the [ICP re-arm design](docs/icp-rearm.md) for the planned automatic re-arm after a power trip. It is a design record; nothing is implemented in tracked configuration yet.
 
 For current incidents, priorities, and feature requests, consult the [GitHub Issues](https://github.com/destaben/homeassistant/issues) page directly.
