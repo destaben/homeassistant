@@ -76,6 +76,7 @@ file into a second runtime directory.
 git clone https://github.com/destaben/homeassistant.git /opt/homeassistant
 cd /opt/homeassistant
 # Restore the approved private runtime material before continuing.
+mkdir -m 700 ha/faceid_tmp  # cat detector scratch folder; allowlist_external_dirs requires it
 pip install yamllint
 yamllint -c .yamllint.yml \
   ha/configuration.yaml ha/automations.yaml ha/scripts.yaml \
