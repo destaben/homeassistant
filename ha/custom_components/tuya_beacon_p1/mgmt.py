@@ -77,9 +77,17 @@ class ControlSocket:
     def read(self, timeout: float) -> bytes | None:
         poller = select.poll()  # poll, not select: works for any fd number
         poller.register(self._fd, select.POLLIN)
-        if not poller.poll(max(int(timeout * 1000), 0)):
+        events = poller.poll(max(int(timeout * 1000), 0))
+        if not events:
             return None
-        return os.read(self._fd, 4096)
+        revents = events[0][1]
+        # A reply can still be queued when the hang-up is reported: read it first.
+        if not revents & select.POLLIN and revents & (select.POLLHUP | select.POLLERR | select.POLLNVAL):
+            raise OSError("mgmt socket closed")
+        packet = os.read(self._fd, 4096)
+        if not packet:
+            raise OSError("mgmt socket closed")
+        return packet
 
     def close(self) -> None:
         os.close(self._fd)
@@ -100,7 +108,11 @@ def _command(transport: Transport, opcode: int, index: int, params: bytes, timeo
     deadline = time.monotonic() + timeout
     while (remaining := deadline - time.monotonic()) > 0:
         packet = transport.read(remaining)
-        if not packet or len(packet) < _HEADER.size + 3:
+        if packet is None:
+            continue
+        if not packet:
+            raise OSError("mgmt socket closed")
+        if len(packet) < _HEADER.size + 3:
             continue
         event, ev_index, _length = _HEADER.unpack_from(packet)
         if event not in (MGMT_EV_CMD_COMPLETE, MGMT_EV_CMD_STATUS) or ev_index != index:

@@ -14,8 +14,8 @@ Smart Life stays installed only to pair new bulbs and obtain their key. Home Ass
   calibrated) and brightness. Colours and temperatures can be calibrated per bulb (see [Colour Calibration](#colour-calibration)).
   A change that needs several DPs (switching on, then a colour) is sent as one advert per DP. Each advert is queued
   for 3 seconds but the next one replaces it: one second on air is enough for a single bulb, so every frame to a bulb
-  waits until 1 second after the previous one (also across calls, which never interleave). The 3-second rule in the
-  setup notes is about different bulbs sharing one advertising instance.
+  waits until 1 second after the previous one (also across calls, which never interleave), and the same gap applies
+  between bulbs of one platform block (see Adding a Bulb, step 5).
 - After a power cut, every rejected advert of the last 10 seconds is resent in order once the bulb's SnReply arrives,
   so a multi-DP change is not left half applied.
 - **No feedback**: the bulb does not acknowledge commands, so the entity has `assumed_state: true` and shows the last
@@ -116,6 +116,9 @@ container.
    same circuit), wait for it to come back, send one command. It takes effect about 5 seconds later and the log shows
    the "resynced above … and resent" warning.
 
+If the kernel closes the mgmt socket mid-command, the command fails at once with "mgmt socket closed" (shown in
+the UI and the log) instead of waiting out the 3-second reply timeout.
+
 Run the unit tests with `python -m unittest discover -s tests -t .` (CI runs them on every pull request that touches
 the integration).
 
@@ -127,9 +130,10 @@ the integration).
 3. Find a sequence baseline: capture one Smart Life command with `btmon` while toggling the bulb, decrypt it offline
    with the key and read its sequence number, then start a little above it.
 4. Add an entry under `devices:` with its own `initial_sequence`. Counters are stored per MAC.
-5. With several bulbs, commands sent less than 3 seconds apart on the same advertising instance cut the previous
-   advert short. A light group sends to every member at the same moment, so give each Bluetooth bulb in a group its
-   own instance. `instance` is a platform option, so that means one `platform: tuya_beacon_p1` block per bulb.
+5. Several bulbs can share one `platform: tuya_beacon_p1` block: a block serialises its adverts, waiting 1 second
+   after each one, so bulbs in the same block never cut each other short. Give a bulb its own block only for speed
+   (for example so a group command reaches the blocks in parallel). Each block needs its own distinct `instance`
+   number (1-5), because two blocks on the same instance overwrite each other's adverts.
 6. If it is a hallway bulb, add it to the `Luz pasillo` group.
 
 ## Colour and White DPs

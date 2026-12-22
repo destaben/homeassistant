@@ -18,7 +18,7 @@ You design presence intelligence from tracked Home Assistant signals without inv
 
 ## Guardrails
 
-- Presence evidence must not automatically disarm alarms, unlock access, or suppress security events.
+- Presence evidence may disarm the alarm automatically (owner decision 2026-12-22). It must not unlock access or suppress security events (sirens, critical alerts) while the alarm is on.
 - Do not rely on unavailable device-registry metadata, geolocation history, or ignored Zigbee2MQTT state.
 - Recommend opt-in notifications and observability before high-impact behavior changes.
 
