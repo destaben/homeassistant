@@ -27,5 +27,9 @@ half the nights, and the hallway and salon motion sensors fire all night (the ca
   salon TV is off. With a door or window open it speaks which one at bedtime, or sends a push at 01:00.
 - `alarm.disarm_morning` disarms silently after 05:30, while someone is home, on kitchen presence or the bedroom lamp
   switched on, or at 09:00 at the latest. `alarm.disarm_when_phone_unplugged_morning` (spoken, from 05:30) still works alongside it.
-- `presence.alarm_disarm` only reacts to a real arrival (the house was empty, or that person was away 10 minutes), and
-  `home.empty` only arms after both have been away for 10 minutes, so a presence sensor flickering for a few minutes neither arms nor disarms.
+- `presence.alarm_disarm` disarms on an arrival when the house was empty, or when that person had been away for 10
+  minutes. `home.empty` arms after both have been away for 2 minutes. Short trips (the shop is 100 m away) are real
+  absences, and the presence sensors do report them (zone changes): what looked like flicker in the history was trips.
+- At night only doors and windows count: `alarm.person_detected` and `alarm.person_described` (camera person
+  detection) only run while the house is empty. David turns mobile data and Wi-Fi off at night, so his phone reports
+  nothing until morning: his presence stays `on` overnight and his phone's charging state is never used.
