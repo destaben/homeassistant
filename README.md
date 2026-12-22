@@ -14,7 +14,7 @@ The tracked [Compose file](docker-compose.yaml) defines these services:
 | Matter Hub | `ghcr.io/riddix/home-assistant-matter-hub:2.1.1` (digest-pinned) | Host network mode; web UI `8482` (login required), Matter bridge `5540` |
 | ESPHome | `ghcr.io/esphome/esphome:2026.9.1` | Host network mode; dashboard on port `6052`, login from `ESPHOME_USERNAME` and `ESPHOME_PASSWORD` in the untracked `.env` |
 
-`esphome/` and `.env` are untracked and gitignored (device keys and the dashboard login). Create the `esphome/` directory (or restore it) and a `.env` with both variables on the host before `docker compose up`; Compose aborts for every service while they are missing; see the [disaster recovery runbook](docs/disaster-recovery.md).
+`esphome/` and `.env` are untracked and gitignored (device keys and the dashboard login). Restore the `esphome/` directory and create a `.env` with both variables on the host before `docker compose up`. Compose refuses to start any service while either variable is missing from `.env`; a missing `esphome/` is created empty, so the dashboard starts with no devices; see the [disaster recovery runbook](docs/disaster-recovery.md).
 
 nginx and Cloudflared are not defined in the tracked Compose file. Check the current [GitHub issue tracker](https://github.com/destaben/homeassistant/issues) for proposed work and status; issue state is not maintained in this README.
 
@@ -34,9 +34,9 @@ The Zigbee2MQTT data directory and live Home Assistant state are deployment data
 
 ## Dashboard Conventions
 
-The YAML dashboard uses one sections-based Casa view organized by room. Keep room controls compact and use familiar Material Design icons; presence and occupancy indicators use `mdi:motion-sensor` consistently. Controls that change a device state use a direct toggle only when the effect is clear, while sensors and navigation targets open their details with `more-info`.
+The YAML dashboard ("Principal" in the sidebar, titled `Home`) has one sections-based view organized by room; the separate "Casa" floor-plan dashboard lives in homelab-infra. Keep room controls compact and use familiar Material Design icons; presence and occupancy indicators use `mdi:motion-sensor` consistently. Controls that change a device state use a direct toggle only when the effect is clear, while sensors and navigation targets open their details with `more-info`.
 
-For the vacuum, the **Estancias** control opens the native area selector and **Casa completa** runs the tracked script that starts a whole-home clean or sends an active vacuum back to its base. Camera controls belong with their rooms: the `mdi:cctv` buttons open a Browser Mod popup with the stream under demand. Preserve these explicit labels and actions when changing the dashboard.
+The vacuum tile (**Limpieza**) opens its details (`more-info`). The tracked `vacuum_clean_all_or_return` script (start a whole-home clean, or send an active vacuum back to its base) is not on the dashboard. Camera controls belong with their rooms: the `mdi:cctv` buttons open a Browser Mod popup with the stream on demand. Preserve these actions when changing the dashboard.
 
 Browser Mod is installed locally as a custom integration in `ha/custom_components/browser_mod/`, which is intentionally ignored by Git. Every custom integration and dashboard plugin, with its source and pinned version, is listed in [docs/custom-integrations.md](docs/custom-integrations.md). After installing or updating it, restart Home Assistant, add **Browser Mod** in **Settings → Devices & Services**, restart once more, and register the browser in its Browser Mod panel before testing camera popups. This runtime setup is not established by the tracked YAML alone.
 

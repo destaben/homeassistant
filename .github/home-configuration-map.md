@@ -24,7 +24,9 @@ point. It includes [`ha/automations.yaml`](../ha/automations.yaml) and
 [`ha/scripts.yaml`](../ha/scripts.yaml), declares the YAML-mode dashboard, and
 defines these configuration-owned capabilities:
 
-- Five `input_text` helpers retain sanitized recent public Meshtastic activity.
+- Ten `input_text` helpers: five keep the recent sanitized public Meshtastic
+  activity, and five (`meshtastic_last_*`) keep each channel's latest message,
+  read by the `Meshtastic Last *` template sensors.
 - Derivative and statistics sensors summarize configured Meshtastic counters.
 - One light group, `Luz pasillo` (`light.luz_pasillo`), controls the whole
   hallway: six Zigbee2MQTT-discovered bulbs and the `GU10 pasillo` Bluetooth
@@ -49,6 +51,19 @@ defines these configuration-owned capabilities:
   to Assist, and every spoken alert goes through it.
 - A trigger-based template sensor, `Previsión del tiempo`, summarizes today's
   and tomorrow's daily forecast from `weather.casa` every 30 minutes.
+- Template binary sensors `Presence destaben` and `Presence carolmontaes` (GPS
+  cross-checked with Wi-Fi, see [`docs/presence.md`](../docs/presence.md)) and
+  `Home occupancy` (either motion sensor), plus two `history_stats` sensors
+  (`Occupied time 3h`, `Occupancy visits 3h`) that feed the vacuum's occupancy
+  trigger.
+- `input_select.light_show` and the scripts `light_show_start`,
+  `light_show_stop` and `light_show_run` run timed light shows on an ordered
+  list of lights for the floor-plan dashboard: the lights' state is saved
+  first and put back afterwards (the comment above the scripts lists the
+  hallway bulb quirks they work around).
+- `input_boolean.alarm_silent_arm` mutes the spoken alarm enable/disable
+  announcements while the night routine arms the alarm and while
+  `night.disarm_alarm_when_phones_unplugged` silently disarms it in the morning.
 - Three automations use the Gemini AI Task entity: `alarm.person_described`
   (scene description to both phones while the alarm is on, never identity),
   `ender.ai_failure_watch` (printer webcam check every 10 minutes while
@@ -99,14 +114,19 @@ Source: [`ha/automations.yaml`](../ha/automations.yaml),
 
 Source: [`ha/automations.yaml`](../ha/automations.yaml).
 
-- Two configured person entities drive home-empty shutdown and return-home
-  alarm disarm behavior. They are safety-sensitive dependencies, not a
-  substitute for a verified occupancy model.
+- The presence template sensors (`binary_sensor.presence_destaben`,
+  `binary_sensor.presence_carolmontaes`) drive home-empty shutdown, return-home
+  alarm disarm (`presence.alarm_disarm`), the morning disarm and the
+  first-arrival restore (`presence.restore_on_arrival`). They are
+  safety-sensitive dependencies, not a substitute for a verified occupancy model.
 - Door and window contacts participate in entry behavior, alarm activation,
   and the nighttime arming precondition.
 - The alarm automation can capture a camera snapshot, issue local media alerts,
   send mobile notifications, and apply a cooldown. It also has explicit enable
   and disable announcements, spoken through `script.anunciar`.
+- `alarm.security_alert`: with the alarm on, a door or window opening sounds
+  the speakers, moves the camera to the entry preset, takes a snapshot and
+  sends a critical push to both phones, at most once every 5 minutes.
 - Night arming requires both configured phone-battery signals, both configured
   people at home, the alarm disabled, and all tracked contacts closed. If a
   contact is open or unavailable, it announces the reason rather than arming.
@@ -130,6 +150,11 @@ Source: [`ha/automations.yaml`](../ha/automations.yaml),
 - Daily cleaning uses the configured vacuum and purifier. The
   `vacuum_clean_all_or_return` script starts cleaning when idle or returns an
   active vacuum to base.
+- `vacuum.clean_after_occupancy` starts the vacuum after long or frequent
+  occupancy once neither motion sensor detects anyone, between 09:00 and 22:00
+  (6 h cooldown; a person sitting still counts as absent), `vacuum.error_notify` reports
+  vacuum errors, and `presence.restore_on_arrival` turns the heater plug back
+  on at the first arrival inside its 07:30-23:00 schedule.
 - Low water and low battery conditions send configured mobile notifications.
   The low-battery scan applies to sensor entity IDs containing `battery` and
   reports values below five percent.

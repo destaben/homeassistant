@@ -4,7 +4,7 @@ Shared safety rules and source ownership are in [AGENTS.md](../AGENTS.md). This 
 
 ## Verified Repository Context
 
-- [docker-compose.yaml](../docker-compose.yaml) defines Home Assistant `2026.12.2`, Zigbee2MQTT `2.8.0`, Mosquitto `2.0.18` (pinned by digest), and ESPHome `2026.9.1`. It does not define nginx or Cloudflared.
+- [docker-compose.yaml](../docker-compose.yaml) defines Home Assistant `2026.12.2`, Zigbee2MQTT `2.8.0`, Mosquitto `2.0.18` (pinned by digest), ESPHome `2026.9.1`, and Matter Hub `2.1.1` (pinned by digest). It does not define nginx or Cloudflared.
 - [ha/configuration.yaml](../ha/configuration.yaml) is the Home Assistant entry point. It includes automations and scripts and currently declares `assist_pipeline:`.
 - [mosquitto/config/mosquitto.conf](../mosquitto/config/mosquitto.conf) disables anonymous access and requires a password file. Never document or expose credential values.
 - [.github/workflows/validate.yml](workflows/validate.yml) is the source of truth for automated validation and its triggers.
