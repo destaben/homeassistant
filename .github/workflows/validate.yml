@@ -36,7 +36,6 @@ jobs:
             ha/automations.yaml \
             ha/scripts.yaml \
             ha/scenes.yaml \
-            ha/ui-lovelace.yaml \
             ha/secrets.yaml.example \
             docker-compose.yaml \
             .yamllint.yml \

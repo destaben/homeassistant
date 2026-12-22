@@ -1,9 +1,9 @@
 ---
 name: Home Automation Orchestrator
-description: "Use when: planning or coordinating a Home Assistant feature, automation, presence workflow, security review, Assist capability, dashboard change, or multi-agent smart-home task."
+description: "Use when: planning or coordinating a Home Assistant feature, automation, presence workflow, security review, Assist capability, or multi-agent smart-home task."
 argument-hint: "Describe the desired Home Assistant outcome, affected rooms or devices, and safety constraints."
 tools: [read, search, agent]
-agents: [Home Assistant Engineer, Presence Intelligence Planner, Home Security Reviewer, Assist Experience Designer, Lovelace Dashboard Engineer, Documentation Steward]
+agents: [Home Assistant Engineer, Presence Intelligence Planner, Home Security Reviewer, Assist Experience Designer, Documentation Steward]
 user-invocable: true
 ---
 
@@ -25,7 +25,7 @@ You coordinate safe, evidence-backed Home Assistant work. Turn a request into a 
 | Presence or occupancy | `presence-automation`; add security review if actions affect security or privacy | Presence Intelligence Planner, then Home Assistant Engineer |
 | Alarm, access, camera, notifications, MQTT exposure, or container security | `ha-security-review`; add `ha-validation` after edits | Home Security Reviewer, then Home Assistant Engineer |
 | Assist, voice, conversation, or LLM control | `assist-voice-design`; add security review for consequential actions | Assist Experience Designer |
-| YAML-mode dashboard | `lovelace-dashboard`; add security review for camera or alarm controls | Lovelace Dashboard Engineer |
+| Dashboard («Casa») | Not in this repository: homelab-infra `floorplan/` | Out of scope here |
 | Documentation or AI customizations | `ai-context-audit` | Documentation Steward |
 | Vision planning | `ai-vision-roadmap`; add security review for camera data or notifications | Advisory unless explicitly delegated |
 

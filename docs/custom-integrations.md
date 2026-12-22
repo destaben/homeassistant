@@ -29,6 +29,8 @@ Recorded for Home Assistant `2026.12.2` (the image tag in [docker-compose.yaml](
 | Xiaomi Miot | `xiaomi_miot` | `al-one/hass-xiaomi-miot` | Integration | Marketplace | `v1.1.6` |
 | Xiaomi Vacuum Map Card | `/local/community/lovelace-xiaomi-vacuum-map-card/` | `PiotrMachowski/lovelace-xiaomi-vacuum-map-card` | Dashboard plugin | Marketplace | `v2.4.1` |
 
+Browser Mod is no longer used by any dashboard since «Principal» was removed (2026-12-22); it stays installed.
+
 The Bluetti BT manifest reports `0.2.2`; the Marketplace release is `0.2.3`. Use the release tag.
 
 Installed on 2026-12-22. Automation Backtest, Automation Suggestions and Privacy Data Map are not in the Marketplace catalog: they were copied from the reviewed release archives (their `tests/` folders left out) and have no update entity, so update them like Browser Mod. Their config entries were created with the defaults (Automation Suggestions: weekly analysis, 14-day lookback; Privacy Data Map: live medals off). Color Extractor is a core integration added from Settings → Devices & Services (its YAML key was removed upstream); the «Música» light show needs it.
