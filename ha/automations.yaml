@@ -1407,10 +1407,13 @@
     - condition: numeric_state
       entity_id: sensor.ender_3_v3_se_progress
       above: 3
-    # Privacy mode blanks the camera: no point asking Gemini about a black frame.
-    - condition: state
-      entity_id: switch.tapo_camera_3ca0_privacy
-      state: "off"
+    # Privacy mode blanks the camera: no point asking Gemini about a black frame. "Not on" rather than "off", so an
+    # unavailable privacy switch does not silently stop the check.
+    - condition: not
+      conditions:
+        - condition: state
+          entity_id: switch.tapo_camera_3ca0_privacy
+          state: "on"
   actions:
     - action: ai_task.generate_data
       continue_on_error: true

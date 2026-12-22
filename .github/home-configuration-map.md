@@ -63,7 +63,7 @@ defines these configuration-owned capabilities:
   `night.disarm_alarm_when_phones_unplugged` silently disarms it in the morning.
 - Three automations use the Gemini AI Task entity: `alarm.person_described`
   (scene description to both phones while the alarm is on, never identity),
-  `ender.ai_failure_watch` (despacho camera check every 10 minutes while
+  `ender.ai_failure_watch` (despacho camera check every 10 minutes, skipped in camera privacy mode, while
   printing, notification only) and `ha.weekly_ai_audit` (below). Each one has
   a fallback or skips its message if Gemini fails. Spoken summaries are on
   demand only.
