@@ -13,11 +13,11 @@ assignees: destaben
 ## Affected Component
 
 <!-- Check all that apply -->
-- [ ] Automation (`automations.yaml`)
+- [ ] Automation or script (`automations.yaml`, `scripts.yaml`)
 - [ ] HA configuration (`configuration.yaml`)
 - [ ] Docker / infrastructure (`docker-compose.yaml`)
-- [ ] nginx / external access
 - [ ] MQTT / Zigbee2MQTT
+- [ ] ESPHome / Matter Hub
 - [ ] Dashboard / Lovelace
 - [ ] Custom component
 

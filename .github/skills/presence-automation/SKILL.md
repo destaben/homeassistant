@@ -19,4 +19,4 @@ user-invocable: true
 
 - Infer presence from untracked device state.
 - Treat a single transition as definitive household state without a fallback.
-- Automatically disarm alarms, unlock access, or suppress security notifications.
+- Unlock access or suppress security notifications. (Disarming the alarm automatically from presence or a schedule is allowed (owner decision 2026-12-22).)
