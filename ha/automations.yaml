@@ -618,7 +618,11 @@
     - unknown
     - unavailable
     trigger: state
-  conditions: []
+  conditions:
+  # it rings both phones at any hour: one alert per hour, even if the warning moves between two warning states
+  - condition: template
+    value_template: '{{ this.attributes.last_triggered is none or (now() - this.attributes.last_triggered).total_seconds()
+      > 3600 }}'
   actions:
   - action: script.aviso_urgente
     data:
@@ -1150,8 +1154,8 @@
   alias: smoke.printing_alert
   description: >-
     On smoke: if the printer is printing, pause it, turn the heaters off and sound
-    the sirens; then a critical iPhone notification; the printer photo comes last
-    in a separate notification.
+    the sirens; then an urgent alert to both phones (script.aviso_urgente); the
+    printer photo comes last in a separate notification.
   triggers:
     - trigger: state
       entity_id: binary_sensor.smoke_detector_smoke

@@ -761,7 +761,7 @@ aviso_urgente:
   description: >-
     Sends an alert that must be heard at any hour to both phones: critical on the iPhone (sounds even muted or in a
     Focus) and through the alarm stream on Android (ttl 0, high priority: rings even on silent or vibrate). Used by the
-    alarm, smoke, person-with-the-house-empty and vacuum alerts.
+    alarm, person-with-the-alarm-armed, smoke, vacuum error and vacuum water alerts.
   mode: parallel
   max: 10
   fields:
