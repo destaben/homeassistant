@@ -690,8 +690,10 @@ progreso_vivo:
         for_each: "{{ people }}"
         sequence:
           - variables:
-              raw: "{{ states('input_text.progreso_vivo_activos') }}"
-              active: "{{ (raw | from_json) if raw.startswith('{') else {} }}"
+              # one template: as its own variable the stored "{...}" would be turned into a dict by Home Assistant
+              active: >-
+                {%- set raw = states('input_text.progreso_vivo_activos') | string -%}
+                {{ (raw | from_json) if raw.startswith('{') else {} }}
               key: "{{ tag ~ ':' ~ repeat.item.key }}"
               running: "{{ key in active }}"
               started: "{{ active.get(key, 0) | int(0) }}"
@@ -719,8 +721,9 @@ progreso_vivo:
                         {%- for k, v in active.items() if k != key -%}{%- set ns.d = dict(ns.d, **{k: v}) -%}{%- endfor -%}
                         {{- ns.d | to_json -}}
           - variables:
-              raw: "{{ states('input_text.progreso_vivo_activos') }}"
-              active: "{{ (raw | from_json) if raw.startswith('{') else {} }}"
+              active: >-
+                {%- set raw = states('input_text.progreso_vivo_activos') | string -%}
+                {{ (raw | from_json) if raw.startswith('{') else {} }}
               running: "{{ key in active }}"
           # Start or update, unless ending, switched off, or a new start in Do Not Disturb.
           - if:
