@@ -6,8 +6,8 @@ services:
       - ./ha:/config
       - /etc/localtime:/etc/localtime:ro
       - /run/dbus:/run/dbus:ro
-    devices:
-      - /dev/ttyUSB0:/dev/ttyUSB0
+    # No USB devices: the Zigbee coordinator (/dev/ttyUSB0 on the host, the by-id path mapped into zigbee2mqtt
+    # below) may only be opened by Zigbee2MQTT (no ZHA here).
     cap_add:
       - NET_ADMIN
       - NET_RAW
@@ -25,7 +25,9 @@ services:
         - ./zigbee2mqtt:/app/data
         - /run/udev:/run/udev:ro
     ports:
-        - 8082:8080
+        # Loopback only: no frontend.auth_token is set and the frontend controls every Zigbee device. Reach it with
+        # `ssh -L 8082:127.0.0.1:8082 <host>`; set frontend.auth_token in its configuration before widening this.
+        - "127.0.0.1:8082:8080"
     environment:
         - TZ=Europe/Madrid
     devices:
@@ -39,7 +41,9 @@ services:
     container_name: mosquitto
     restart: unless-stopped
     ports:
-      - "1883:1883"
+      # Loopback only: Home Assistant (host network) connects to "localhost"; Zigbee2MQTT uses homeassistant-net.
+      - "127.0.0.1:1883:1883"
+      - "[::1]:1883:1883"
     volumes:
       - ./mosquitto/certs:/etc/mosquitto
       - ./mosquitto/config:/mosquitto/config/

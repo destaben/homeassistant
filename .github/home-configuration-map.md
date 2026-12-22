@@ -24,7 +24,7 @@ point. It includes [`ha/automations.yaml`](../ha/automations.yaml) and
 [`ha/scripts.yaml`](../ha/scripts.yaml), declares the YAML-mode dashboard, and
 defines these configuration-owned capabilities:
 
-- Ten `input_text` helpers: five keep the recent sanitized public Meshtastic
+- Ten `input_text` helpers: five keep the recent public Meshtastic
   activity, and five (`meshtastic_last_*`) keep each channel's latest message,
   read by the `Meshtastic Last *` template sensors.
 - Derivative and statistics sensors summarize configured Meshtastic counters.
@@ -40,11 +40,13 @@ defines these configuration-owned capabilities:
   colours and white range are calibrated to match the Zigbee bulbs (`hue_map`,
   `white_range_kelvin`); the entity shows the requested values, not the sent ones.
 - Recorder, history, logbook, API, and Assist pipeline support are enabled.
+- `input_datetime.charmander_last_seen` and the `Charmander visto` / `Charmander horas` template sensors hold
+  the cat detector's last sighting (see Cameras and Media).
 - Camera snapshots are stored in `/config/media/snapshots` (media source
   `local`, login required; never `/config/www`, which is public), and
   notifications attach them as `/media/local/snapshots/...`. A retention shell
-  command removes alarm snapshots older than 30 days, also from the old public
-  `/config/www/snapshots` folder if any are left there.
+  command removes alarm snapshots older than 30 days, and every photo older than
+  30 days left in the old public `/config/www/snapshots` folder.
 - `script.anunciar` speaks a message with the Gemini TTS engine on the Cast
   speakers (`donde`: `dormitorio`, `despacho` or `todos` = both, default
   `todos`; an unknown room, including `salon`, logs a warning and speaks
@@ -67,7 +69,7 @@ defines these configuration-owned capabilities:
   `night.disarm_alarm_when_phones_unplugged` silently disarms it in the morning.
 - Three automations use the Gemini AI Task entity: `alarm.person_described`
   (scene description to both phones while the alarm is on, never identity),
-  `ender.ai_failure_watch` (printer webcam check every 10 minutes while
+  `ender.ai_failure_watch` (despacho camera check every 10 minutes, skipped in camera privacy mode, while
   printing, notification only) and `ha.weekly_ai_audit` (below). Each one has
   a fallback or skips its message if Gemini fails. Spoken summaries are on
   demand only.
@@ -82,8 +84,15 @@ defines these configuration-owned capabilities:
   laptops) are left out of the unavailable list, because being offline is
   normal for them.
 - The printer alerts (`smoke.printing_alert`, `ender.print_complete_snapshot`)
-  take their photo from `camera.ender_3_v3_se_webcam` with
+  take their photo from the despacho camera (`camera.tapo_camera_3ca0_hd_stream`, aimed at the printer, which has no camera of its own) with
   `continue_on_error`, so a missing camera never blocks the alert itself.
+- The `ASUS PC` wake_on_lan switch wakes the ASUS laptop and suspends it
+  through `shell_command.asus_power` (SSH with a restricted key; command in
+  the `asus_power_cmd` secret). The `Teles` template switch turns both TV
+  remotes on or off and is exposed to Assist.
+- `script.ender_jog` jogs the printer's X or Y axis over Moonraker; it refuses
+  to run unless the print state is idle (standby, complete, cancelled, error; never
+  unavailable) and accepts only a number within +-220 mm.
 
 [`ha/scenes.yaml`](../ha/scenes.yaml) is currently empty. Do not propose scene
 changes as though a configured scene catalog exists.
@@ -177,6 +186,13 @@ Source: [`ha/automations.yaml`](../ha/automations.yaml),
 - Motion, door, departure, and alarm flows can select a camera preset.
 - Dashboard camera popups display streams on demand and expose the two preset
   scripts where configured.
+- `faceid.charmander_seen` (cat only, never people): salon camera motion, at
+  most every 2 minutes, writes one snapshot to the private
+  `/config/faceid_tmp`, asks the local cat detector
+  (`shell_command.faceid_analyze`, command in a secret), deletes the frame and,
+  when Charmander is seen, sets `input_datetime.charmander_last_seen`. The
+  `Charmander visto`/`Charmander horas` sensors and the coloured "Char" tile
+  read it. No photo is kept.
 - Media players provide alarm tones and announcements. Avoid changing volume or
   playback behavior without considering the alarm path.
 
@@ -190,12 +206,15 @@ Source: [`ha/configuration.yaml`](../ha/configuration.yaml) and
 
 - Recent public activity is shifted through five helpers after a configured
   Meshtastic event passes channel, sender-availability, and non-empty-message
-  checks. Stored messages are length-limited and sanitized into JSON.
+  checks. Stored messages (140 characters at most, 100 for the packet writer)
+  are JSON-encoded (UTF-8, no HTML escaping) and
+  shortened in 20-character steps until the JSON fits the 255-character helper.
 - Each channel's latest message goes to a `meshtastic_last_*` helper, read by
   the `Meshtastic Last *` template sensors: Bots and Test from the
   `meshtastic_message_log` event, MediumFast, Iberia and Zaragoza from the
   `meshtastic_api_packet` event (channel indexes 0, 1 and 4), which also
-  stores the hop counts exposed as `hop_start` and `hop_limit`.
+  stores the hop counts exposed as `hop_start` and `hop_limit`. Empty
+  messages are skipped, so they never overwrite the last real one.
 - The broadcast event delegates to a dedicated queued script. That script
   accepts a non-empty message of up to 240 characters, uses the configured
   channel, and requests no acknowledgement.
@@ -226,7 +245,7 @@ The single YAML-mode Home view is organized into a status overview and room
 sections. It provides:
 
 - environmental and smoke status indicators;
-- person, alarm, and cleaning status tiles;
+- person, cat-sighting, alarm, and cleaning status tiles;
 - direct room controls for lights, plugs, purifier, remotes, and media;
 - detail views for occupancy and contact sensors; and
 - on-demand camera popups with configured camera-preset actions.

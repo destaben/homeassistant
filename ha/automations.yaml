@@ -12,7 +12,9 @@
   id: 85d5859e1db641a1888261c7e50bc843
 - id: meshtastic_public_recent_activity
   alias: meshtastic.public_recent_activity
-  description: Store the five most recent sanitized MediumFast messages for the public lab API.
+  description: >-
+    Store the five most recent MediumFast messages (length-limited JSON) for the public lab API. The API returns them
+    as JSON; whoever renders them must escape the text.
   triggers:
   - trigger: event
     event_type: meshtastic_api_text_message
@@ -54,10 +56,14 @@
       entity_id: input_text.meshtastic_public_recent_activity_1
     data:
       value: >-
-        {{ {'message': trigger.event.data.data.message[:140],
-            'sender': states('sensor.meshtastic_d3st_' ~
-              (trigger.event.data.data.from | string) ~ '_node_long_name')[:32],
-            'receivedAt': now().strftime('%Y-%m-%dT%H:%M:%SZ')} | tojson }}
+        {%- set sender = states('sensor.meshtastic_d3st_' ~ (trigger.event.data.data.from | string) ~ '_node_long_name')[:32] -%}
+        {%- set receivedAt = now().strftime('%Y-%m-%dT%H:%M:%SZ') -%}
+        {%- set ns = namespace(m=trigger.event.data.data.message[:140]) -%}
+        {#- input_text holds 255 characters: shorten the message until the JSON fits -#}
+        {%- for _ in range(10) -%}
+          {%- if ({'message': ns.m, 'sender': sender, 'receivedAt': receivedAt} | to_json | length) > 255 -%}{%- set ns.m = ns.m[:-20] -%}{%- endif -%}
+        {%- endfor -%}
+        {{ {'message': ns.m, 'sender': sender, 'receivedAt': receivedAt} | to_json }}
   mode: queued
   max: 10
 - alias: button1.doble_press
@@ -644,6 +650,53 @@
       option: Salon
     action: select.select_option
   mode: single
+- id: faceid_charmander_seen
+  alias: faceid.charmander_seen
+  description: >-
+    When the salon camera detects motion, asks the local face-recognition service whether Charmander is in the
+    frame and records the time. Sends no home= so nothing is learned. It never changes the alarm and stores no photo.
+  triggers:
+    - trigger: state
+      entity_id:
+        - binary_sensor.tapo_camera_2f13_motion_alarm
+        - binary_sensor.tapo_camera_2f13_motion_alarm_2
+      to: "on"
+    # a frame left behind by a run cut short (restart, reload) is deleted when Home Assistant starts
+    - trigger: homeassistant
+      event: start
+      id: cleanup
+  conditions:
+    - condition: template
+      value_template: "{{ trigger.id == 'cleanup' or this.attributes.last_triggered is none or (now() - this.attributes.last_triggered).total_seconds() > 120 }}"
+  actions:
+    - action: shell_command.faceid_cleanup_cat
+    - if:
+        - condition: trigger
+          id: cleanup
+      then:
+        - stop: "Leftover frame removed"
+    - action: camera.snapshot
+      target:
+        entity_id: camera.tapo_camera_2f13_hd_stream
+      data:
+        filename: /config/faceid_tmp/cat.jpg
+    # No data: the command has the snapshot path built in, so callers cannot pass arguments to it.
+    - action: shell_command.faceid_analyze
+      response_variable: faceid
+      continue_on_error: true
+    - action: shell_command.faceid_cleanup_cat
+    - if:
+        - condition: template
+          value_template: >-
+            {% set reply = faceid.stdout | from_json(default={}) if faceid is defined else {} %}
+            {{ faceid is defined and faceid.returncode == 0 and reply is mapping and reply.get('named_cat_present', false) }}
+      then:
+        - action: input_datetime.set_datetime
+          target:
+            entity_id: input_datetime.charmander_last_seen
+          data:
+            datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
+  mode: single
 - id: '1740090000001'
   alias: alarm.security_alert
   description: Envía alerta con snapshot de cámara cuando se detecta apertura de puerta
@@ -871,9 +924,14 @@
             entity_id: input_text.meshtastic_last_bots
           data:
             value: >-
-              {{ {'message': trigger.event.data.message[:140],
-                    'node_id': (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}'))[0] if (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}')) else none,
-                    'timestamp': now().isoformat()} | tojson }}
+              {%- set node_id = (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}'))[0] if (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}')) else none -%}
+              {%- set timestamp = now().isoformat() -%}
+              {%- set ns = namespace(m=trigger.event.data.message[:140]) -%}
+              {#- input_text holds 255 characters: shorten the message until the JSON fits -#}
+              {%- for _ in range(10) -%}
+                {%- if ({'message': ns.m, 'node_id': node_id, 'timestamp': timestamp} | to_json | length) > 255 -%}{%- set ns.m = ns.m[:-20] -%}{%- endif -%}
+              {%- endfor -%}
+              {{ {'message': ns.m, 'node_id': node_id, 'timestamp': timestamp} | to_json }}
     - conditions:
         - condition: template
           value_template: >-
@@ -884,9 +942,14 @@
             entity_id: input_text.meshtastic_last_test
           data:
             value: >-
-              {{ {'message': trigger.event.data.message[:140],
-                    'node_id': (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}'))[0] if (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}')) else none,
-                    'timestamp': now().isoformat()} | tojson }}
+              {%- set node_id = (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}'))[0] if (trigger.event.data.from_name | regex_findall('![0-9A-Fa-f]{8}')) else none -%}
+              {%- set timestamp = now().isoformat() -%}
+              {%- set ns = namespace(m=trigger.event.data.message[:140]) -%}
+              {#- input_text holds 255 characters: shorten the message until the JSON fits -#}
+              {%- for _ in range(10) -%}
+                {%- if ({'message': ns.m, 'node_id': node_id, 'timestamp': timestamp} | to_json | length) > 255 -%}{%- set ns.m = ns.m[:-20] -%}{%- endif -%}
+              {%- endfor -%}
+              {{ {'message': ns.m, 'node_id': node_id, 'timestamp': timestamp} | to_json }}
   mode: queued
   max: 10
 
@@ -903,12 +966,11 @@
   - condition: template
     value_template: >-
       {% set p = trigger.event.data.data %}
-      {{ p.decoded is defined and p.decoded.portnum == 'TEXT_MESSAGE_APP' and p.to == 4294967295 and not p.get('pkiEncrypted', false) and p.decoded.payload is string and p.get('channel', 0) in [0, 1, 4] }}
+      {{ p.decoded is defined and p.decoded.portnum == 'TEXT_MESSAGE_APP' and p.to == 4294967295 and not p.get('pkiEncrypted', false) and p.decoded.payload is string and (p.decoded.payload | length) > 0 and p.get('channel', 0) in [0, 1, 4] }}
   actions:
   - variables:
       p: "{{ trigger.event.data.data }}"
       ch: "{{ p.get('channel', 0) }}"
-      text: "{{ p.decoded.payload | base64_decode }}"
   - choose:
     - conditions:
         - condition: template
@@ -920,7 +982,16 @@
             entity_id: input_text.meshtastic_last_mediumfast
           data:
             value: >-
-              {{ {'message': text[:100], 'node_id': '!' ~ ('%08x' | format(p['from'])), 'timestamp': now().isoformat(), 'hop_start': p.get('hopStart'), 'hop_limit': p.get('hopLimit', 0)} | tojson }}
+              {%- set node_id = '!' ~ ('%08x' | format(p['from'])) -%}
+              {%- set timestamp = now().isoformat() -%}
+              {%- set hop_start = p.get('hopStart') -%}
+              {%- set hop_limit = p.get('hopLimit', 0) -%}
+              {%- set ns = namespace(m=(p.decoded.payload | base64_decode)[:100]) -%}
+              {#- input_text holds 255 characters: shorten the message until the JSON fits -#}
+              {%- for _ in range(10) -%}
+                {%- if ({'message': ns.m, 'node_id': node_id, 'timestamp': timestamp, 'hop_start': hop_start, 'hop_limit': hop_limit} | to_json | length) > 255 -%}{%- set ns.m = ns.m[:-20] -%}{%- endif -%}
+              {%- endfor -%}
+              {{ {'message': ns.m, 'node_id': node_id, 'timestamp': timestamp, 'hop_start': hop_start, 'hop_limit': hop_limit} | to_json }}
     - conditions:
         - condition: template
           value_template: >-
@@ -931,7 +1002,16 @@
             entity_id: input_text.meshtastic_last_iberia
           data:
             value: >-
-              {{ {'message': text[:100], 'node_id': '!' ~ ('%08x' | format(p['from'])), 'timestamp': now().isoformat(), 'hop_start': p.get('hopStart'), 'hop_limit': p.get('hopLimit', 0)} | tojson }}
+              {%- set node_id = '!' ~ ('%08x' | format(p['from'])) -%}
+              {%- set timestamp = now().isoformat() -%}
+              {%- set hop_start = p.get('hopStart') -%}
+              {%- set hop_limit = p.get('hopLimit', 0) -%}
+              {%- set ns = namespace(m=(p.decoded.payload | base64_decode)[:100]) -%}
+              {#- input_text holds 255 characters: shorten the message until the JSON fits -#}
+              {%- for _ in range(10) -%}
+                {%- if ({'message': ns.m, 'node_id': node_id, 'timestamp': timestamp, 'hop_start': hop_start, 'hop_limit': hop_limit} | to_json | length) > 255 -%}{%- set ns.m = ns.m[:-20] -%}{%- endif -%}
+              {%- endfor -%}
+              {{ {'message': ns.m, 'node_id': node_id, 'timestamp': timestamp, 'hop_start': hop_start, 'hop_limit': hop_limit} | to_json }}
     - conditions:
         - condition: template
           value_template: >-
@@ -942,7 +1022,16 @@
             entity_id: input_text.meshtastic_last_zaragoza
           data:
             value: >-
-              {{ {'message': text[:100], 'node_id': '!' ~ ('%08x' | format(p['from'])), 'timestamp': now().isoformat(), 'hop_start': p.get('hopStart'), 'hop_limit': p.get('hopLimit', 0)} | tojson }}
+              {%- set node_id = '!' ~ ('%08x' | format(p['from'])) -%}
+              {%- set timestamp = now().isoformat() -%}
+              {%- set hop_start = p.get('hopStart') -%}
+              {%- set hop_limit = p.get('hopLimit', 0) -%}
+              {%- set ns = namespace(m=(p.decoded.payload | base64_decode)[:100]) -%}
+              {#- input_text holds 255 characters: shorten the message until the JSON fits -#}
+              {%- for _ in range(10) -%}
+                {%- if ({'message': ns.m, 'node_id': node_id, 'timestamp': timestamp, 'hop_start': hop_start, 'hop_limit': hop_limit} | to_json | length) > 255 -%}{%- set ns.m = ns.m[:-20] -%}{%- endif -%}
+              {%- endfor -%}
+              {{ {'message': ns.m, 'node_id': node_id, 'timestamp': timestamp, 'hop_start': hop_start, 'hop_limit': hop_limit} | to_json }}
   mode: queued
   max: 10
 
@@ -1035,7 +1124,7 @@
     - action: camera.snapshot
       continue_on_error: true  # a missing camera must never block the alert
       target:
-        entity_id: camera.ender_3_v3_se_webcam
+        entity_id: camera.tapo_camera_3ca0_hd_stream  # despacho camera, aimed at the printer (it has no camera of its own)
       data:
         filename: "{{ snapshot_path }}"
     - action: notify.mobile_app_david_iphone
@@ -1088,8 +1177,11 @@
   alias: ender.print_complete_snapshot
   description: Printer snapshot and notification when a print finishes.
   triggers:
+    # from printing only: every night at 04:32 the printer's connection restarts and the state comes back as
+    # unavailable -> complete (the last job), which is not a print finishing
     - trigger: state
       entity_id: sensor.ender_3_v3_se_current_print_state
+      from: printing
       to: complete
   conditions: []
   actions:
@@ -1098,7 +1190,7 @@
     - action: camera.snapshot
       continue_on_error: true  # a missing camera must never block the alert
       target:
-        entity_id: camera.ender_3_v3_se_webcam
+        entity_id: camera.tapo_camera_3ca0_hd_stream  # despacho camera, aimed at the printer (it has no camera of its own)
       data:
         filename: "{{ snapshot_path }}"
     - action: notify.mobile_app_david_iphone
@@ -1391,7 +1483,7 @@
 - id: ender_ai_failure_watch
   alias: ender.ai_failure_watch
   description: >-
-    While printing, Gemini checks the printer webcam every 10 minutes and notifies if the print looks failed
+    While printing, Gemini checks the despacho camera (aimed at the printer) every 10 minutes and notifies if the print looks failed
     (spaghetti, detached part, blob). Notification only: it never pauses or powers anything off. After an
     alert it waits 30 minutes before checking again.
   triggers:
@@ -1404,6 +1496,13 @@
     - condition: numeric_state
       entity_id: sensor.ender_3_v3_se_progress
       above: 3
+    # Privacy mode blanks the camera: no point asking Gemini about a black frame. "Not on" rather than "off", so an
+    # unavailable privacy switch does not silently stop the check.
+    - condition: not
+      conditions:
+        - condition: state
+          entity_id: switch.tapo_camera_3ca0_privacy
+          state: "on"
   actions:
     - action: ai_task.generate_data
       continue_on_error: true
@@ -1411,7 +1510,8 @@
         task_name: print_failure_check
         entity_id: ai_task.despacho_google_ai_task
         instructions: >-
-          Es la cámara de una impresora 3D imprimiendo. ¿La impresión ha fallado? Cuenta como fallo: hilos
+          Es la cámara del despacho, que enfoca una impresora 3D imprimiendo. Mira solo la impresora y la pieza,
+          no describas a ninguna persona. ¿La impresión ha fallado? Cuenta como fallo: hilos
           enredados tipo espagueti, pieza despegada o movida de la cama, bola de plástico en la boquilla o
           extrusión en el aire. Si la imagen está oscura o no se ve bien, no es fallo.
         structure:
@@ -1426,7 +1526,7 @@
             selector:
               text:
         attachments:
-          - media_content_id: media-source://camera/camera.ender_3_v3_se_webcam
+          - media_content_id: media-source://camera/camera.tapo_camera_3ca0_hd_stream
             media_content_type: image/jpeg
       response_variable: revision
     - condition: template
@@ -1436,7 +1536,7 @@
     - action: camera.snapshot
       continue_on_error: true
       target:
-        entity_id: camera.ender_3_v3_se_webcam
+        entity_id: camera.tapo_camera_3ca0_hd_stream  # despacho camera, aimed at the printer (it has no camera of its own)
       data:
         filename: "{{ snapshot_path }}"
     - action: notify.mobile_app_david_iphone
@@ -1497,7 +1597,7 @@
           Eres el administrador de un Home Assistant doméstico. Escribe en español un resumen semanal de dos o tres
           frases cortas, sin listas, sin markdown y sin emojis (los datos detallados van debajo en el mensaje): di qué es
           lo más importante a revisar y por qué, o que todo está bien. No inventes nada. Ignora como normal: el Mac y el iPhone desconectados o con
-          sensores caídos, la cámara de la impresora cuando está apagada, y opciones de la aspiradora.
+          sensores caídos, la webcam propia de la impresora (no tiene ninguna conectada), y opciones de la aspiradora.
           Ahora: {{ now().strftime('%Y-%m-%d %H:%M') }}.
           Dispositivos con entidades caídas más de 1 h (número de entidades): {{ caidos or 'ninguno' }}.
           Pilas por debajo del 25 %: {{ pilas }}.
