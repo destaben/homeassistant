@@ -101,15 +101,65 @@ class LightState:
     color_temp_kelvin: int
 
 
+def state_to_dict(state: LightState) -> dict:
+    """The colour, white and brightness to keep across restarts (Home Assistant drops them while a light is off)."""
+    return {
+        "color_mode": state.color_mode,
+        "brightness": state.brightness,
+        "hs_color": list(state.hs_color),
+        "color_temp_kelvin": state.color_temp_kelvin,
+    }
+
+
+def state_from_dict(data: object, default: LightState, cal: Calibration = NO_CALIBRATION) -> LightState:
+    """Read state_to_dict's output back onto `default`; a missing or bad field keeps the default's value.
+
+    The on/off state is not part of it (it comes from the entity's own restored state). The temperature is clamped to
+    the calibrated range, which may have changed since it was saved.
+    """
+    state = default
+    if not isinstance(data, dict):
+        return state
+    if data.get("color_mode") in ("hs", "color_temp"):
+        state = replace(state, color_mode=data["color_mode"])
+    try:
+        brightness = int(data.get("brightness"))
+        if 1 <= brightness <= 255:
+            state = replace(state, brightness=brightness)
+    except (TypeError, ValueError):
+        pass
+    try:
+        hue, sat = (float(v) for v in data.get("hs_color"))
+        if 0 <= hue <= 360 and 0 <= sat <= 100:   # Home Assistant allows hue 360, the same red as 0
+            state = replace(state, hs_color=(hue % 360, sat))
+    except (TypeError, ValueError):
+        pass
+    try:
+        kelvin = int(data.get("color_temp_kelvin"))
+        state = replace(state, color_temp_kelvin=max(cal.warm_k, min(cal.cold_k, kelvin)))
+    except (TypeError, ValueError):
+        pass
+    return state
+
+
 def plan_turn_on(
     state: LightState, kwargs: dict, cal: Calibration = NO_CALIBRATION
 ) -> tuple[list[tuple[bytes, LightState]], LightState]:
     """Return [(payload, state once that payload is sent), ...] and the final state.
 
     Payloads carry the calibrated colour or temperature; the states keep what was asked for.
+    A switch-on from off without a colour or temperature also resends the colour or white the state shows: the bulb
+    gives no feedback and may hold another one (a light show, a power cut, a lost frame, the Smart Life app), and it
+    comes back on in whatever it holds. The switch goes first, so the light comes on at once.
     """
     out: list[tuple[bytes, LightState]] = []
     cur = state
+    if not cur.is_on and "hs_color" not in kwargs and "color_temp_kelvin" not in kwargs:
+        kwargs = dict(kwargs)
+        if cur.color_mode == "hs":
+            kwargs["hs_color"] = cur.hs_color
+        else:
+            kwargs["color_temp_kelvin"] = cur.color_temp_kelvin
     if not cur.is_on:
         cur = replace(cur, is_on=True)
         out.append((onoff_payload(True), cur))
