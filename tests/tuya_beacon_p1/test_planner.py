@@ -1,18 +1,56 @@
 """Which adverts a turn_on sends, and the state it leaves (HA-free planner used by light.py)."""
 
 import unittest
+from dataclasses import replace
 
 from tuya_beacon_p1 import codec
-from tuya_beacon_p1.planner import NO_CALIBRATION, Calibration, LightState, correct_hs, plan_turn_on
+from tuya_beacon_p1.planner import (
+    NO_CALIBRATION,
+    Calibration,
+    LightState,
+    correct_hs,
+    plan_turn_on,
+    state_from_dict,
+    state_to_dict,
+)
 
 ON = codec.onoff_payload(True)
 
 
 class PlanTest(unittest.TestCase):
-    def test_plain_on_from_off_only_switches(self):
-        payloads, state = plan_turn_on(LightState(False, 255, "color_temp", (0.0, 0.0), 2700), {})
-        self.assertEqual([p for p, _ in payloads], [ON])
-        self.assertTrue(state.is_on)
+    def test_plain_on_from_off_resends_the_white_it_should_show(self):
+        # the bulb gives no feedback: it may hold another colour (a light show, a power cut, a lost frame), so a
+        # switch-on sends the state Home Assistant shows, switch first so the light comes on at once
+        payloads, state = plan_turn_on(LightState(False, 128, "color_temp", (0.0, 0.0), 4000), {})
+        self.assertEqual(
+            [p for p, _ in payloads],
+            [ON, codec.temp_payload(codec.kelvin_to_temp(4000, 2700, 6500)),
+             codec.bright_payload(codec.brightness_to_permille(128))],
+        )
+        self.assertEqual(state, LightState(True, 128, "color_temp", (0.0, 0.0), 4000))
+
+    def test_plain_on_from_off_resends_the_colour_it_should_show(self):
+        payloads, state = plan_turn_on(LightState(False, 255, "hs", (240.0, 100.0), 2700), {})
+        self.assertEqual([p for p, _ in payloads], [ON, codec.hsv_payload(240, 100, 100)])
+        self.assertEqual(state, LightState(True, 255, "hs", (240.0, 100.0), 2700))
+
+    def test_plain_on_from_off_resends_the_calibrated_white(self):
+        cal = Calibration(warm_k=1840, cold_k=6720)
+        payloads, _ = plan_turn_on(LightState(False, 255, "color_temp", (0.0, 0.0), 6370), {}, cal)
+        self.assertEqual(payloads[1][0], codec.temp_payload(codec.kelvin_to_temp(6370, 1840, 6720)))
+
+    def test_brightness_from_off_also_resends_the_white(self):
+        payloads, state = plan_turn_on(LightState(False, 255, "color_temp", (0.0, 0.0), 6500), {"brightness": 51})
+        self.assertEqual(
+            [p for p, _ in payloads],
+            [ON, codec.temp_payload(1000), codec.bright_payload(codec.brightness_to_permille(51))],
+        )
+        self.assertEqual(state.brightness, 51)
+
+    def test_plain_on_from_off_in_an_unknown_mode_resends_white(self):
+        payloads, state = plan_turn_on(LightState(False, 255, "onoff", (0.0, 0.0), 2700), {})
+        self.assertEqual([p for p, _ in payloads], [ON, codec.temp_payload(0), codec.bright_payload(1000)])
+        self.assertEqual(state.color_mode, "color_temp")
 
     def test_colour_from_off_switches_on_first_then_sets_the_colour(self):
         payloads, state = plan_turn_on(LightState(False, 128, "color_temp", (0.0, 0.0), 2700), {"hs_color": (240, 100)})
@@ -118,6 +156,37 @@ class CalibratedPlanTest(unittest.TestCase):
         self.assertEqual(state.color_temp_kelvin, 2000)
         payloads, _ = plan_turn_on(state, {"color_temp_kelvin": 2700}, cal)
         self.assertEqual(payloads[0][0], codec.temp_payload(codec.kelvin_to_temp(2700, 2000, 7000)))
+
+
+
+GU10_CAL = Calibration(warm_k=1840, cold_k=6720)
+DEFAULT = LightState(False, 255, "color_temp", (0.0, 0.0), 6370)
+
+
+class RestoreDataTest(unittest.TestCase):
+    """Home Assistant drops colour attributes of an off light, so the colour/white is kept as extra restore data."""
+
+    def test_round_trip_keeps_colour_white_and_brightness(self):
+        for state in (LightState(False, 77, "hs", (240.0, 68.0), 4000), LightState(True, 200, "color_temp", (10.0, 5.0), 2700)):
+            restored = state_from_dict(state_to_dict(state), DEFAULT, GU10_CAL)
+            self.assertEqual(restored, replace(state, is_on=DEFAULT.is_on))   # on/off comes from the entity state
+
+    def test_missing_data_keeps_the_default(self):
+        self.assertEqual(state_from_dict(None, DEFAULT, GU10_CAL), DEFAULT)
+        self.assertEqual(state_from_dict({}, DEFAULT, GU10_CAL), DEFAULT)
+
+    def test_bad_values_fall_back_field_by_field_and_kelvin_is_clamped(self):
+        data = {"color_mode": "onoff", "brightness": "x", "hs_color": [400, -5], "color_temp_kelvin": 99999}
+        restored = state_from_dict(data, DEFAULT, GU10_CAL)
+        self.assertEqual(restored.color_mode, "color_temp")
+        self.assertEqual(restored.brightness, 255)
+        self.assertEqual(restored.hs_color, (0.0, 0.0))
+        self.assertEqual(restored.color_temp_kelvin, 6720)
+
+    def test_restored_white_is_what_a_plain_switch_on_resends(self):
+        saved = state_to_dict(LightState(False, 252, "color_temp", (0.0, 0.0), 6370))
+        payloads, _ = plan_turn_on(state_from_dict(saved, replace(DEFAULT, color_temp_kelvin=1840), GU10_CAL), {}, GU10_CAL)
+        self.assertEqual(payloads[1][0], codec.temp_payload(codec.kelvin_to_temp(6370, 1840, 6720)))
 
 
 if __name__ == "__main__":

@@ -16,12 +16,18 @@ Smart Life stays installed only to pair new bulbs and obtain their key. Home Ass
   for 3 seconds but the next one replaces it: one second on air is enough for a single bulb, so every frame to a bulb
   waits until 1 second after the previous one (also across calls, which never interleave), and the same gap applies
   between bulbs of one platform block (see Adding a Bulb, step 5).
+- A switch-on from off without a colour or temperature (motion, the door, the hallway group) also resends the colour
+  or white the entity shows, then the brightness. The switch goes first, so the light comes on at once; the colour
+  settles about 2 seconds later. Without this the bulb would come back in whatever it last got (a light show, a power
+  cut, a lost frame, the Smart Life app) and nothing would ever correct it.
 - After a power cut, every rejected advert of the last 10 seconds is resent in order once the bulb's SnReply arrives,
   so a multi-DP change is not left half applied.
 - **No feedback**: the bulb does not acknowledge commands, so the entity has `assumed_state: true` and shows the last
   command sent. The only thing read back is the bulb's SnReply, used to resync after a power loss. A wall switch or
   power cut makes the shown state wrong until the next command.
-- The last state is restored after a restart. Nothing is sent at startup.
+- The last state is restored after a restart, including the colour, white and brightness of a bulb that is off (kept
+  as the entity's extra restore data, since Home Assistant drops colour attributes while a light is off). Before the
+  entity has saved any, it assumes `default_color_temp_kelvin`. Nothing is sent at startup.
 
 ## Protocol Summary
 
@@ -84,6 +90,7 @@ light:
         colour_correction: true          # optional, default true: linearise hue/saturation before sending
         hue_map: []                      # optional, measured [requested hue, hue to send, saturation to send] points
         white_range_kelvin: [2700, 6500] # optional, the temperatures DP 4 = 0 and DP 4 = 1000 really give
+        default_color_temp_kelvin: 6370  # optional, white assumed until one is saved (default: the warm end)
 ```
 
 The MAC and the `localKey` live only in the untracked `ha/secrets.yaml` (placeholders in

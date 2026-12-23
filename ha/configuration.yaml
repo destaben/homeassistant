@@ -274,6 +274,8 @@ light:
           - [240, 240, 68]
           - [300, 320, 90]
         white_range_kelvin: [1840, 6720]
+        # white assumed until the entity has saved its own (the hallway Zigbee bulbs' white, 157 mired)
+        default_color_temp_kelvin: 6370
 
   # Whole hallway (homelab-infra#52): the six Zigbee2MQTT bulbs and the Bluetooth GU10, in the
   # order of the old numbered endpoints light_1..light_7. On when any member is on; the GU10

@@ -299,6 +299,43 @@
       option: Entrada
     action: select.select_option
   mode: single
+- id: hallway_white_on_switch_on
+  alias: hallway.white_on_switch_on
+  description: >-
+    The hallway is white outside light shows: a hallway light that switches on in a colour while no show runs goes
+    back to white (script.light_white). A bulb comes back on in the colour it last had, which can be a show's (shows
+    are started from the dashboard), so motion and the door would otherwise light the hallway in that colour. To use a
+    colour outside a show, switch the light on first and then pick the colour.
+  triggers:
+  - trigger: state
+    entity_id:
+    - light.0xb40ecfd17abb0000
+    - light.gu10_pasillo
+    - light.0xb40ecfd0331f0000
+    - light.0xb40ecfd099210000
+    - light.0xb40ecfd02b260000
+    - light.0xb40ecfd122d40000
+    - light.0xb40ecfd0362b0000
+    from: 'off'
+    to: 'on'
+  conditions:
+  - condition: state
+    entity_id: input_select.light_show
+    state: ninguno
+  - condition: state
+    entity_id:
+    - script.light_show_start
+    - script.light_show_run
+    - script.light_show_stop
+    state: 'off'
+  - condition: template
+    value_template: "{{ trigger.to_state.attributes.color_mode in ['hs', 'xy', 'rgb', 'rgbw', 'rgbww'] }}"
+  actions:
+  - action: script.light_white
+    data:
+      lights: "{{ [trigger.entity_id] }}"
+  mode: parallel
+  max: 10
 - id: aef7534a6736403faaaf8eb85c0ae137
   alias: home.cleaner
   triggers:

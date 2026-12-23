@@ -25,13 +25,13 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.restore_state import RestoreEntity
+from homeassistant.helpers.restore_state import ExtraStoredData, RestoreEntity
 from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
 
 from .codec import CMD_DP_SET, COMPANY_ID, MAX_SEQUENCE, onoff_payload, parse_mac
 from .controller import ADVERTISE_SECONDS, BeaconController, Device, SnReplyWatcher
 from .mgmt import ControlSocket, adapter_index, add_advertising
-from .planner import COLD_K, WARM_K, Calibration, LightState, plan_turn_on
+from .planner import COLD_K, WARM_K, Calibration, LightState, plan_turn_on, state_from_dict, state_to_dict
 from .seqstore import SeqStore
 from .validation import check_adapter, check_hue_map, check_local_key, check_mac, check_white_range
 
@@ -45,6 +45,7 @@ CONF_INITIAL_SEQUENCE = "initial_sequence"
 CONF_COLOUR_CORRECTION = "colour_correction"
 CONF_HUE_MAP = "hue_map"
 CONF_WHITE_RANGE = "white_range_kelvin"
+CONF_DEFAULT_KELVIN = "default_color_temp_kelvin"
 SEQ_FILE = "tuya_beacon_p1.seq.json"
 # A new advert replaces the previous one on the same instance. One second on air is enough for one bulb to catch
 # a frame, so every frame to a bulb waits until this long after the previous one, across calls too.
@@ -81,6 +82,8 @@ DEVICE_SCHEMA = probatio.Schema(
         probatio.Optional(CONF_COLOUR_CORRECTION, default=True): cv.boolean,
         probatio.Optional(CONF_HUE_MAP, default=[]): _hue_map,
         probatio.Optional(CONF_WHITE_RANGE, default=[WARM_K, COLD_K]): _white_range,
+        # the white to assume while nothing is known (first start); clamped to white_range_kelvin; default: warm end
+        probatio.Optional(CONF_DEFAULT_KELVIN): probatio.All(probatio.Coerce(int), probatio.Range(min=1000, max=10000)),
     }
 )
 
@@ -122,6 +125,7 @@ async def async_setup_platform(
                 warm_k=dev[CONF_WHITE_RANGE][0],
                 cold_k=dev[CONF_WHITE_RANGE][1],
             ),
+            dev.get(CONF_DEFAULT_KELVIN),
         )
         for dev in config[CONF_DEVICES]
     )
@@ -135,7 +139,9 @@ class TuyaBeaconP1Light(LightEntity, RestoreEntity):
     _attr_supported_color_modes = {ColorMode.HS, ColorMode.COLOR_TEMP}
     _attr_should_poll = False
 
-    def __init__(self, controller: BeaconController, device: Device, calibration: Calibration) -> None:
+    def __init__(
+        self, controller: BeaconController, device: Device, calibration: Calibration, default_kelvin: int | None = None
+    ) -> None:
         self._controller = controller
         self._device = device
         self._cal = calibration
@@ -146,7 +152,9 @@ class TuyaBeaconP1Light(LightEntity, RestoreEntity):
         self._attr_is_on = None
         self._attr_brightness = 255
         self._attr_hs_color = (0.0, 0.0)
-        self._attr_color_temp_kelvin = calibration.warm_k
+        self._attr_color_temp_kelvin = max(
+            calibration.warm_k, min(calibration.cold_k, default_kelvin or calibration.warm_k)
+        )
         self._watcher = SnReplyWatcher(device)
         self._send_lock = asyncio.Lock()   # one change at a time: frames of two calls never interleave
         self._last_frame = 0.0
@@ -155,7 +163,8 @@ class TuyaBeaconP1Light(LightEntity, RestoreEntity):
     async def async_added_to_hass(self) -> None:
         """Restore the last known state and listen for the bulb's SnReply adverts.
 
-        Nothing is sent at startup.
+        Home Assistant keeps no colour attributes for a light that is off, so the colour, white and brightness come
+        from this entity's extra restore data (a plain switch-on resends them). Nothing is sent at startup.
         """
         await super().async_added_to_hass()
         if (last := await self.async_get_last_state()) is not None:
@@ -172,6 +181,10 @@ class TuyaBeaconP1Light(LightEntity, RestoreEntity):
                 self._attr_color_temp_kelvin = max(
                     self._cal.warm_k, min(self._cal.cold_k, int(attrs[ATTR_COLOR_TEMP_KELVIN]))
                 )
+        if (extra := await self.async_get_last_extra_data()) is not None:
+            is_on = self._attr_is_on   # on/off comes from the restored state above
+            self._apply(state_from_dict(extra.as_dict(), self._state(), self._cal))
+            self._attr_is_on = is_on
         self.async_on_remove(
             bluetooth.async_register_callback(
                 self.hass,
@@ -196,6 +209,10 @@ class TuyaBeaconP1Light(LightEntity, RestoreEntity):
             await self.hass.async_add_executor_job(self._controller.handle_sn_reply, self._device, accepted)
         except Exception as err:  # radio, kernel or sequence-store failure
             _LOGGER.error("Could not resync %s: %s", self._device.name, err)
+
+    @property
+    def extra_restore_state_data(self) -> ExtraStoredData:
+        return _StateData(state_to_dict(self._state()))
 
     def _state(self) -> LightState:
         return LightState(
@@ -258,3 +275,13 @@ class TuyaBeaconP1Light(LightEntity, RestoreEntity):
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self._async_change(lambda state: [(onoff_payload(False), replace(state, is_on=False))])
+
+
+class _StateData(ExtraStoredData):
+    """The colour, white and brightness kept across restarts (planner.state_to_dict)."""
+
+    def __init__(self, data: dict) -> None:
+        self._data = data
+
+    def as_dict(self) -> dict[str, Any]:
+        return self._data

@@ -282,6 +282,18 @@ light_show_stop:
         - condition: template
           value_template: "{{ states.scene.light_show_before is defined and states.scene.light_show_before is not none }}"
       then:
+        # lights that were off before the show go white before the snapshot switches them off: a bulb keeps the colour
+        # it has when it goes off, so the next plain switch-on (motion, door) would bring the show's colour back
+        - variables:
+            was_off: >-
+              {{ (state_attr('scene.light_show_before', 'entity_id') or [])
+                 | reject('in', state_attr('scene.light_show_on', 'entity_id') or []) | list }}
+        - if: "{{ was_off | length > 0 }}"
+          then:
+            - action: script.light_white
+              continue_on_error: true
+              data:
+                lights: "{{ was_off }}"
         # the hallway bulbs ignore a turn_on with colour or brightness while off: switch on plainly what was on first
         - if:
             - condition: template
@@ -415,6 +427,14 @@ light_show_run:
                       entity_id: "{{ repeat.item }}"
                   - delay:
                       milliseconds: 700
+            # the welcome stays amber for a while, then the lights stay on in white (left amber, the next plain
+            # switch-on would bring the amber back); the show still counts as running until then
+            - delay:
+                seconds: 20
+            - action: script.light_white
+              continue_on_error: true
+              data:
+                lights: "{{ colour }}"
             - action: input_select.select_option
               target:
                 entity_id: input_select.light_show
@@ -557,6 +577,11 @@ light_show_run:
                           transition: 18
                   - delay:
                       seconds: 18
+            # white before off, so the next plain switch-on does not bring the violet back
+            - action: script.light_white
+              continue_on_error: true
+              data:
+                lights: "{{ colour }}"
             - action: light.turn_off
               continue_on_error: true
               target:
@@ -622,6 +647,48 @@ light_show_run:
     - action: script.turn_on
       target:
         entity_id: script.light_show_stop
+
+# The hallway is white outside light shows. Used when a show ends and by the hallway.white_on_switch_on automation.
+light_white:
+  alias: light_white
+  description: >-
+    Put the given lights that are on in a colour back to white: the colour temperature of a hallway light that is on in
+    white, else 6370 K (the hallway Zigbee bulbs' white, 157 mired). Lights that are off or already white are left alone.
+  mode: parallel
+  max: 10
+  fields:
+    lights:
+      name: Lights
+      required: true
+      selector:
+        entity:
+          domain: light
+          multiple: true
+  sequence:
+    - variables:
+        targets: >-
+          {%- set ns = namespace(l=[]) -%}
+          {%- for e in ((lights if lights is list else [lights]) | map('string') | select('match', '^light\\.') | list) -%}
+            {%- if is_state(e, 'on') and 'color_temp' in (state_attr(e, 'supported_color_modes') or [])
+                  and state_attr(e, 'color_mode') in ['hs', 'xy', 'rgb', 'rgbw', 'rgbww'] -%}
+              {%- set ns.l = ns.l + [e] -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {{ ns.l }}
+        kelvin: >-
+          {%- set ref = expand(state_attr('light.luz_pasillo', 'entity_id') or []) | selectattr('state', 'eq', 'on')
+                | selectattr('attributes.color_mode', 'defined') | selectattr('attributes.color_mode', 'eq', 'color_temp')
+                | rejectattr('entity_id', 'in', targets) | map(attribute='attributes.color_temp_kelvin')
+                | select('number') | list -%}
+          {{ ref[0] | int if ref else 6370 }}
+    - condition: template
+      value_template: "{{ targets | length > 0 }}"
+    - action: light.turn_on
+      continue_on_error: true
+      target:
+        entity_id: "{{ targets }}"
+      data:
+        color_temp_kelvin: "{{ kelvin }}"
 
 progreso_vivo:
   alias: Progreso en la pantalla de bloqueo

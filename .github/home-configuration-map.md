@@ -62,7 +62,10 @@ point. It includes [`ha/automations.yaml`](../ha/automations.yaml) and
   `light_show_stop` and `light_show_run` run timed light shows on an ordered
   list of lights for the floor-plan dashboard: the lights' state is saved
   first and put back afterwards (the comment above the scripts lists the
-  hallway bulb quirks they work around).
+  hallway bulb quirks they work around). The hallway is white outside shows:
+  `script.light_white` turns colour lights back to the hallway white when a
+  show ends, and the `hallway.white_on_switch_on` automation does the same
+  when a hallway light switches on in a colour with no show running.
 - `input_boolean.alarm_silent_arm` mutes the spoken alarm enable/disable
   announcements while `night.arm_alarm` arms the alarm and while
   `alarm.disarm_morning` disarms it.
