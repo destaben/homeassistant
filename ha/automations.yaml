@@ -302,10 +302,11 @@
 - id: hallway_white_on_switch_on
   alias: hallway.white_on_switch_on
   description: >-
-    The hallway is white outside light shows: a hallway light that switches on in a colour while no show runs goes
-    back to white (script.light_white). A bulb comes back on in the colour it last had, which can be a show's (shows
-    are started from the dashboard), so motion and the door would otherwise light the hallway in that colour. To use a
-    colour outside a show, switch the light on first and then pick the colour.
+    The hallway is white outside light shows: a hallway light that an automation (motion, the door, the button)
+    switches on in a colour while no show runs goes back to white (script.light_white). A bulb comes back on in the
+    colour it last had, which can be a show's, so motion and the door would otherwise light the hallway in that colour.
+    A switch-on by a person (the app, voice, Apple Home) is left as it is, including a colour chosen with it. The
+    Zigbee bulbs' state arrives over MQTT without the person's context, but they ignore a colour sent while off.
   triggers:
   - trigger: state
     entity_id:
@@ -330,6 +331,9 @@
     state: 'off'
   - condition: template
     value_template: "{{ trigger.to_state.attributes.color_mode in ['hs', 'xy', 'rgb', 'rgbw', 'rgbww'] }}"
+  # not switched on by a person
+  - condition: template
+    value_template: "{{ trigger.to_state.context.user_id is none }}"
   actions:
   - action: script.light_white
     data:

@@ -19,10 +19,10 @@ Smart Life stays installed only to pair new bulbs and obtain their key. Home Ass
 - A switch-on from off without a colour or temperature (motion, the door, the hallway group) also resends the colour
   or white the entity shows: a colour is one more advert (its brightness is inside it), a white is two (temperature,
   then brightness). The switch goes first, so the light comes on at once; the colour or temperature follows about
-  1 second later and a white's brightness about 2 seconds later. A hallway light that comes on in a colour outside a
-  light show is then turned white by `hallway.white_on_switch_on`, so a stale colour can show for about a second.
-  Without this the bulb would come back in whatever it last got (a light show, a power cut, a lost frame, the Smart
-  Life app) and nothing would ever correct it.
+  1 second later and a white's brightness about 2 seconds later. Without this the bulb would come back in whatever it
+  last got (a light show, a power cut, a lost frame, the Smart Life app) and nothing would ever correct it. A hallway
+  light that an automation switches on in a colour outside a light show is then turned white by
+  `hallway.white_on_switch_on`, so a stale colour can show for about a second.
 - After a power cut, every rejected advert of the last 10 seconds is resent in order once the bulb's SnReply arrives,
   so a multi-DP change is not left half applied.
 - **No feedback**: the bulb does not acknowledge commands, so the entity has `assumed_state: true` and shows the last
