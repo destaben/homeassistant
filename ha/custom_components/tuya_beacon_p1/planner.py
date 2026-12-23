@@ -130,8 +130,8 @@ def state_from_dict(data: object, default: LightState, cal: Calibration = NO_CAL
         pass
     try:
         hue, sat = (float(v) for v in data.get("hs_color"))
-        if 0 <= hue < 360 and 0 <= sat <= 100:
-            state = replace(state, hs_color=(hue, sat))
+        if 0 <= hue <= 360 and 0 <= sat <= 100:   # Home Assistant allows hue 360, the same red as 0
+            state = replace(state, hs_color=(hue % 360, sat))
     except (TypeError, ValueError):
         pass
     try:

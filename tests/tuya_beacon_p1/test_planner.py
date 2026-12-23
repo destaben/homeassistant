@@ -171,6 +171,11 @@ class RestoreDataTest(unittest.TestCase):
             restored = state_from_dict(state_to_dict(state), DEFAULT, GU10_CAL)
             self.assertEqual(restored, replace(state, is_on=DEFAULT.is_on))   # on/off comes from the entity state
 
+    def test_hue_360_is_kept_as_red(self):
+        # Home Assistant accepts hue 0..360 inclusive; 360 is the same red as 0
+        restored = state_from_dict(state_to_dict(LightState(False, 255, "hs", (360.0, 100.0), 4000)), DEFAULT, GU10_CAL)
+        self.assertEqual((restored.color_mode, restored.hs_color), ("hs", (0.0, 100.0)))
+
     def test_missing_data_keeps_the_default(self):
         self.assertEqual(state_from_dict(None, DEFAULT, GU10_CAL), DEFAULT)
         self.assertEqual(state_from_dict({}, DEFAULT, GU10_CAL), DEFAULT)

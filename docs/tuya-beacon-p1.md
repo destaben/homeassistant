@@ -93,7 +93,7 @@ light:
         colour_correction: true          # optional, default true: linearise hue/saturation before sending
         hue_map: []                      # optional, measured [requested hue, hue to send, saturation to send] points
         white_range_kelvin: [2700, 6500] # optional, the temperatures DP 4 = 0 and DP 4 = 1000 really give
-        default_color_temp_kelvin: 6370  # optional, white assumed until one is saved; clamped to white_range_kelvin
+        default_color_temp_kelvin: 6370  # optional, white until one is saved; clamped to the range; default: warm end
 ```
 
 The MAC and the `localKey` live only in the untracked `ha/secrets.yaml` (placeholders in
