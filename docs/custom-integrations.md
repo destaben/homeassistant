@@ -18,6 +18,7 @@ Recorded for Home Assistant `2026.12.2` (the image tag in [docker-compose.yaml](
 | Dreame Vacuum | `dreame_vacuum` | `Tasshack/dreame-vacuum` | Integration | Marketplace | `v2.0.5` |
 | e-data | `edata` | `uvejota/homeassistant-edata` | Integration | Marketplace | `2026.10.5` |
 | Automation Backtest | `automation_backtest` | `Thonno/ha-automation-backtest` | Integration | Manual copy (not in the Marketplace catalog) | `v2.1.0` |
+| FindMy | `findmy` | `malmeloo/hass-FindMy` ([runbook](airtags.md)) | Integration | Manual copy (no releases; pinned to a commit) | `b2e678516bfa76e1663605cadba1a802ae0a2cdc` |
 | Automation Suggestions | `automation_suggestions` | `Danm72/home-assistant-automation-suggestions` | Integration | Manual copy (not in the Marketplace catalog) | `v1.6.0` |
 | Meross LAN | `meross_lan` | `krahabb/meross_lan` | Integration | Marketplace | `v6.0.4` |
 | Meshtastic | `meshtastic` | `meshtastic/home-assistant` | Integration | Marketplace | `v0.9.0` |
@@ -43,11 +44,12 @@ token or credential access, dynamic code (`eval`, `exec`, pickle, encoded payloa
 deletions, and service calls made without a user action. Barkley was considered and not used: it needs a Home Assistant
 administrator token.
 
-| Name | Release reviewed (2026-12-22) | Network | Writes or acts without a user action | Notes |
+| Name | Release reviewed (2026-12-22 unless noted) | Network | Writes or acts without a user action | Notes |
 |---|---|---|---|---|
 | Spook (`frenck/spook`) | `v6.1.0` | none | runs scripts the user scheduled through Spook; removes a custom integration folder only from the matching repair, never its own | Repairs that rewrite YAML would change the live files that this repository owns: fix the repository and deploy instead of accepting those repairs |
 | Automation Backtest (`Thonno/ha-automation-backtest`) | `v2.1.0` | none | none (replays recorder history in a Jinja sandbox; no service calls) | |
 | Privacy Data Map (`molehome/ha-privacy-data-map`) | `v0.1.0` | only the opt-in "live medals" download (off by default): a signed, size-capped GET that sends no data | fires its own `privacy_data_map` change event | Keep live medals off |
+| FindMy (`malmeloo/hass-FindMy`) with `FindMy==0.10.2` and `anisette==1.2.4` | commit `b2e6785` (2026-12-24) | none with device entries only; an Apple Account entry contacts Apple (`gsa.apple.com`, `setup.icloud.com`, `gateway.icloud.com`) and downloads Android libraries from the library author's host `anisette.dl.mikealmel.ooo` with no hash check, then runs them under the unicorn emulator | updates its own config entries (key alignment) and restore state; `findmy.delete_devices` only when called | No Apple Account entry while Apple refuses Android anisette (see the runbook). Device keys and any Apple password are plain JSON in `.storage/core.config_entries` and in backups. Keep its log level at warning: debug logs leak keys and positions (upstream #86) |
 | Automation Suggestions (`Danm72/home-assistant-automation-suggestions`) | `v1.6.0` | none | creates one persistent notification with the suggestions; keeps its state (dismissed ideas) in `.storage/automation_suggestions.persisted` | Release from 2026-01; check its log after the first run on 2026.12 |
 
 `probatio`, imported by Privacy Data Map without a requirement, is Home Assistant's own validation library (pinned
