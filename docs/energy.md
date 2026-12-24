@@ -37,6 +37,8 @@ invoice with the fields alone:
 
 - Calibration factor `F` = the invoice's energy term divided by the PVPC cost of the same hours, both **before
   taxes** (no electricity tax, no IVA on either side): `F = invoice energy (€, pre-tax) / Σ(pvpc_price × kWh)`.
+  e-data only keeps about 28 days of prices, so for an older invoice period fetch that period's PVPC prices from
+  REE (e-data's own `REDataConnector` accepts past ranges) instead of reading them from e-data's database.
 - `electricity_tax` = electricity tax factor × `F`.
 - `p1_kw_year_eur`, `p2_kw_year_eur`, `market_kw_year_eur` = the invoice's power prices and power margin as
   €/kW·year, each divided by `F`, because the power formula multiplies all three by `electricity_tax`. With no
