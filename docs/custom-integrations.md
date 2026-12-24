@@ -20,8 +20,8 @@ Recorded for Home Assistant `2026.12.2` (the image tag in [docker-compose.yaml](
 | Automation Backtest | `automation_backtest` | `Thonno/ha-automation-backtest` | Integration | Manual copy (not in the Marketplace catalog) | `v2.1.0` |
 | Automation Suggestions | `automation_suggestions` | `Danm72/home-assistant-automation-suggestions` | Integration | Manual copy (not in the Marketplace catalog) | `v1.6.0` |
 | Meross LAN | `meross_lan` | `krahabb/meross_lan` | Integration | Marketplace | `v6.0.4` |
-| Meshtastic | `meshtastic` | `meshtastic/home-assistant` | Integration | Marketplace | `v0.9.0` |
-| Moonraker | `moonraker` | `marcolivierarsenault/moonraker-home-assistant` | Integration | Marketplace | `1.15.1` |
+| Meshtastic | `meshtastic` | `meshtastic/home-assistant` | Integration | Marketplace | `v0.10.1` |
+| Moonraker | `moonraker` | `marcolivierarsenault/moonraker-home-assistant` | Integration | Marketplace | `1.16.0` |
 | Privacy Data Map | `privacy_data_map` | `molehome/ha-privacy-data-map` | Integration | Manual copy (not in the Marketplace catalog) | `v0.1.0` |
 | Spook | `spook` | `frenck/spook` | Integration | Marketplace | `v6.1.0` |
 | Tapo: Cameras Control | `tapo_control` | `JurajNyiri/HomeAssistant-Tapo-Control` | Integration | Marketplace | `7.4.0` |
@@ -52,6 +52,22 @@ administrator token.
 
 `probatio`, imported by Privacy Data Map without a requirement, is Home Assistant's own validation library (pinned
 in core's `package_constraints.txt`).
+
+## First reports of the review tools (2026-12-24)
+
+- Spook repairs, fixed live: the `matter` label used `mdi:google-home`, which Material Design Icons 7 no longer has
+  (now `mdi:google-assistant`); seven old LLM Vision camera images in `www/llmvision/` were served without a login
+  at `/local/llmvision/...` and no dashboard used them (moved to `ha/archive/llmvision-www-20261224/`, outside
+  `www/`); the long-term statistics of 90 entities that no longer exist were cleared.
+- Spook findings that stay open: automatic backups are kept on this machine only (`backup.local`, three copies), and
+  the kitchen presence sensor (`sensor.presence_1_battery`) is at 20 % with no low-battery sensor of its own.
+- Automation Backtest limits seen on 2026.12.2: a template that subtracts `last_changed` values fails
+  (`presence.alarm_disarm` is reported as uncertain on every run), and a `not` inside an `or` condition is read as
+  blocking (`alarm.disarm_morning` looks blocked on most mornings). The recorder history shows both work. Read
+  such results against the history before changing an automation.
+- Privacy Data Map lists Color Extractor and Tapo Control under "unknown connection": Color Extractor downloads
+  the album art URL the media player gives it, and Tapo Control talks to the cameras on the LAN.
+- Automation Suggestions: no suggestions and no stale automations in its first analysis.
 
 ## Updating
 
