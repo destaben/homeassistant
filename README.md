@@ -112,5 +112,6 @@ be restored.
 - See [Live progress on the lock screen](docs/live-progress.md) for the printer and vacuum Live Activities and their per-phone setup.
 - See [Urgent alerts](docs/urgent-alerts.md) for the alerts that ring both phones at any hour (critical on iOS, alarm stream on Android).
 - See [ICP re-arm](docs/icp-rearm.md) for re-arming the ICP after a trip. It runs on the router (manual, from Telegram); nothing in this repository's Home Assistant configuration takes part.
+- See [Energy dashboard](docs/energy.md) for the energy integration, its sources and the billing rules behind the grid cost.
 
 For current incidents, priorities, and feature requests, consult the [GitHub Issues](https://github.com/destaben/homeassistant/issues) page directly.
