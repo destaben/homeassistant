@@ -30,6 +30,13 @@ homeassistant:
   allowlist_external_urls:
     - "http://127.0.0.1:8123/api/media_player_proxy/"
 
+# The HTTPS proxy (ha-proxy, Caddy on the host network) connects from loopback; only it may set X-Forwarded-For.
+http:
+  use_x_forwarded_for: true
+  trusted_proxies:
+    - 127.0.0.1
+    - ::1
+
 api:
 logbook:
 history:

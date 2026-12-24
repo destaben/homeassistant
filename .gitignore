@@ -66,3 +66,7 @@ __pycache__/
 .ha_run.lock
 # Matter Hub runtime data and credentials (HA token, web UI login, Matter fabric keys)
 matter-hub/
+# HTTPS proxy runtime: certificates, ACME account and the .env with the Cloudflare token
+ha-proxy/data/
+ha-proxy/config/
+ha-proxy/.env
