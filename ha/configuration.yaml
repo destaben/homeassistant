@@ -33,6 +33,9 @@ homeassistant:
 api:
 logbook:
 history:
+# Energy dashboard (not pulled in by default_config, which this file does not use). Grid source and costs come from
+# the e-data (Datadis) statistics; see docs/energy.md.
+energy:
 recorder:
   auto_purge: true
   purge_keep_days: 7
