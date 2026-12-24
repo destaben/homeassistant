@@ -31,6 +31,8 @@ Recorded for Home Assistant `2026.12.2` (the image tag in [docker-compose.yaml](
 
 Browser Mod is no longer used by any dashboard since «Principal» was removed (2026-12-22); it stays installed.
 
+Updated through the Marketplace: Moonraker 1.16.0 (2026-12-20), Meshtastic v0.10.1 (2026-12-24).
+
 The Bluetti BT manifest reports `0.2.2`; the Marketplace release is `0.2.3`. Use the release tag.
 
 Installed on 2026-12-22. Automation Backtest, Automation Suggestions and Privacy Data Map are not in the Marketplace catalog: they were copied from the reviewed release archives (their `tests/` folders left out) and have no update entity, so update them like Browser Mod. Their config entries were created with the defaults (Automation Suggestions: weekly analysis, 14-day lookback; Privacy Data Map: live medals off). Color Extractor is a core integration added from Settings → Devices & Services (its YAML key was removed upstream); the «Música» light show needs it.
@@ -46,7 +48,7 @@ administrator token.
 | Name | Release reviewed (2026-12-22) | Network | Writes or acts without a user action | Notes |
 |---|---|---|---|---|
 | Spook (`frenck/spook`) | `v6.1.0` | none | runs scripts the user scheduled through Spook; removes a custom integration folder only from the matching repair, never its own | Repairs that rewrite YAML would change the live files that this repository owns: fix the repository and deploy instead of accepting those repairs |
-| Automation Backtest (`Thonno/ha-automation-backtest`) | `v2.1.0` | none | none (replays recorder history in a Jinja sandbox; no service calls) | Known limits in `v2.1.0`: a template that subtracts `last_changed` values fails (the run is reported as uncertain), and a `not` inside an `or` condition is reported as blocking. Check such results against the recorder history |
+| Automation Backtest (`Thonno/ha-automation-backtest`) | `v2.1.0` | none | none (replays recorder history in a Jinja sandbox; no service calls) | Known limits in `v2.1.0`, seen on 2026-12-24 when replaying `presence.alarm_disarm` and `alarm.disarm_morning` (not from upstream notes): a template that subtracts `last_changed` values fails (the run is reported as uncertain), and a `not` inside an `or` condition is reported as blocking. Check such results against the recorder history |
 | Privacy Data Map (`molehome/ha-privacy-data-map`) | `v0.1.0` | only the opt-in "live medals" download (off by default): a signed, size-capped GET that sends no data | fires its own `privacy_data_map` change event | Keep live medals off |
 | Automation Suggestions (`Danm72/home-assistant-automation-suggestions`) | `v1.6.0` | none | creates one persistent notification with the suggestions; keeps its state (dismissed ideas) in `.storage/automation_suggestions.persisted` | Release from 2026-01; check its log after the first run on 2026.12 |
 
