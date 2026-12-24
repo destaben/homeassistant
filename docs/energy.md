@@ -9,7 +9,7 @@ and its `energy/*` WebSocket commands do not exist, even if `.storage/energy` ho
 | Part | Statistic | Origin |
 |---|---|---|
 | Grid consumption | `edata:<scups>_consumption` | e-data custom integration (Datadis), hourly, one to two days behind |
-| Grid cost | `edata:<scups>_cost` | e-data billing (options flow), from the date chosen when billing was set up |
+| Grid cost | `edata:<scups>_cost` | e-data billing (options flow), from the chosen start date, but in PVPC mode never earlier than the 28-day PVPC window allows |
 | Individual devices | the `*_energy` sensors of the metered smart plugs | Meross LAN and MQTT plugs |
 
 `<scups>` is the short supply id e-data shows as the config entry title.
@@ -27,18 +27,25 @@ hour by hour from the billing rules and imports it as `edata:<scups>_cost`, whic
 Set in Settings → Devices & services → e-data → Configure. In PVPC mode e-data ignores the formula fields and uses
 fixed formulas (energy: `electricity_tax * iva_tax * pvpc_price * kWh`; power:
 `electricity_tax * iva_tax * (p1_kw * (p1_kw_year_eur + market_kw_year_eur) + p2_kw * p2_kw_year_eur) / 365 / 24`;
-others: `iva_tax * meter_month_eur / 30 / 24`). PVPC prices are only fetched for the last 28 days, so costs start at
-most 28 days before billing is enabled.
+others: `iva_tax * meter_month_eur / 30 / 24`). PVPC prices are only fetched for the last 28 days and older ones are
+never backfilled, so costs can only go back about 28 days before e-data fetches the prices (roughly when billing is
+set up or the options flow is re-run), whatever start date is chosen. Hours without a PVPC price get no cost record
+(the cost statistic then has a gap for those hours).
 
 For a market-indexed ("price at cost") contract, PVPC is used as the hourly shape and scaled to the supplier's
 invoice with the fields alone:
 
-- `electricity_tax` = electricity tax factor × calibration factor, where the calibration factor is the invoice's
-  energy term divided by the PVPC cost of the same hours.
-- `p1_kw_year_eur`, `p2_kw_year_eur` = the invoice's power prices as €/kW·year, divided by the calibration factor
-  (they are multiplied by `electricity_tax`); `market_kw_year_eur` = 0 when the invoice has no separate margin.
-- `meter_month_eur` = meter rental per month plus the fixed monthly fees that pay the electricity tax (supplier fee,
-  social bonus contribution) multiplied by the electricity tax factor.
+- Calibration factor `F` = the invoice's energy term divided by the PVPC cost of the same hours, both **before
+  taxes** (no electricity tax, no IVA on either side): `F = invoice energy (€, pre-tax) / Σ(pvpc_price × kWh)`.
+  e-data only keeps about 28 days of prices, so for an older invoice period fetch that period's PVPC prices from
+  REE (e-data's own `REDataConnector` accepts past ranges) instead of reading them from e-data's database.
+- `electricity_tax` = electricity tax factor × `F`.
+- `p1_kw_year_eur`, `p2_kw_year_eur`, `market_kw_year_eur` = the invoice's power prices and power margin as
+  €/kW·year, each divided by `F`, because the power formula multiplies all three by `electricity_tax`. With no
+  separate margin on the invoice, `market_kw_year_eur` = 0.
+- `meter_month_eur` = `meter rental per month + (supplier fee + social bonus contribution per month) × electricity
+  tax factor`. The rental is taken as is (it pays only IVA); the fees pay the electricity tax too, and the others
+  formula applies only `iva_tax`.
 
 The calibration drifts month to month; recompute it from each new invoice and re-run the options flow with the new
-values (it asks for the date to recompute from). The actual figures live in the private vault, not here.
+values (it asks for the date to recompute from; hours older than about 28 days cannot be priced). The actual figures live in the private vault, not here.
