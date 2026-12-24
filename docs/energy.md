@@ -28,8 +28,9 @@ Set in Settings → Devices & services → e-data → Configure. In PVPC mode e-
 fixed formulas (energy: `electricity_tax * iva_tax * pvpc_price * kWh`; power:
 `electricity_tax * iva_tax * (p1_kw * (p1_kw_year_eur + market_kw_year_eur) + p2_kw * p2_kw_year_eur) / 365 / 24`;
 others: `iva_tax * meter_month_eur / 30 / 24`). PVPC prices are only fetched for the last 28 days and older ones are
-never backfilled, so costs can only go back about 28 days before billing is enabled, whatever start date is chosen.
-Hours without a PVPC price get no cost record (the cost statistic simply starts later).
+never backfilled, so costs can only go back about 28 days before e-data fetches the prices (roughly when billing is
+set up or the options flow is re-run), whatever start date is chosen. Hours without a PVPC price get no cost record
+(the cost statistic then has a gap for those hours).
 
 For a market-indexed ("price at cost") contract, PVPC is used as the hourly shape and scaled to the supplier's
 invoice with the fields alone:
@@ -45,4 +46,4 @@ invoice with the fields alone:
   formula applies only `iva_tax`.
 
 The calibration drifts month to month; recompute it from each new invoice and re-run the options flow with the new
-values (it asks for the date to recompute from). The actual figures live in the private vault, not here.
+values (it asks for the date to recompute from; hours older than about 28 days cannot be priced). The actual figures live in the private vault, not here.
