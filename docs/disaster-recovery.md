@@ -36,16 +36,22 @@ Do not run a restore host against the production Zigbee coordinator or network u
    in the backup, download them again and check the hashes:
 
    ```bash
-   mkdir -p ha/media/sounds && cd ha/media/sounds
-   curl -fsSL -o alarm_armed.mp3 "https://cdn.pixabay.com/download/audio/2025/07/09/audio_a9c21b6107.mp3"
-   curl -fsSL -o alarm_disarmed.mp3 "https://cdn.pixabay.com/download/audio/2025/01/22/audio_29d0954d88.mp3"
-   curl -fsSL -o alarm_siren.mp3 "https://cdn.pixabay.com/download/audio/2022/03/09/audio_fb0098c6da.mp3"
-   sha256sum -c <<'EOF'
+   mkdir -p ha/media/sounds
+   (
+     cd ha/media/sounds
+     curl -fsSL -o alarm_armed.mp3 "https://cdn.pixabay.com/download/audio/2025/07/09/audio_a9c21b6107.mp3"
+     curl -fsSL -o alarm_disarmed.mp3 "https://cdn.pixabay.com/download/audio/2025/01/22/audio_29d0954d88.mp3"
+     curl -fsSL -o alarm_siren.mp3 "https://cdn.pixabay.com/download/audio/2022/03/09/audio_fb0098c6da.mp3"
+     sha256sum -c <<'EOF'
    85d5a423ffb46c764e34d3a9cd14b13eb094776352a21d82f2775d795617d0df  alarm_armed.mp3
    d0d6473f9106bc028fb0503646a46be5d44382ace506c3339026106e854099e5  alarm_disarmed.mp3
    0a879af44d32295d7f380c2f2404005e1ffbc28fb21124459f351e2c3af74fae  alarm_siren.mp3
    EOF
+   )
    ```
+
+   If any line reports `FAILED`, delete that file and do not use it: take it from a backup, or pick a replacement
+   sound and update the hash here in the same pull request.
 6. Run the tracked validation commands:
 
    ```bash
@@ -71,7 +77,8 @@ Verify these outcomes in the restored environment before treating it as ready:
 - Home Assistant resolves the entities referenced by automations, scripts, and TTS announcements.
 - The alarm starts disabled until an owner confirms the current door/window contacts, presence states, and phone charging states.
 - Snapshot storage cleanup, alarm notifications, and TTS announcements work as intended.
-- The arm/disarm chimes and the siren play on the bedroom and office speakers from `ha/media/sounds/`.
+- **Media → Local media → sounds** lists `alarm_armed.mp3`, `alarm_disarmed.mp3` and `alarm_siren.mp3`, and the
+  arm/disarm chime from button 1 plays on the bedroom and office speakers.
 
 Record the restore date, configuration revision, backup revision, failures, and follow-up work in the operational record. A successful YAML or Compose validation does not prove live hardware, credentials, integrations, or entity registries were restored correctly.
 

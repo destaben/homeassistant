@@ -96,7 +96,8 @@
           entity_id: automation.alarm
         action: automation.turn_on
         data: {}
-      - data:
+      - continue_on_error: true
+        data:
           media_content_id: media-source://media_source/local/sounds/alarm_armed.mp3
           media_content_type: audio/mpeg
         action: media_player.play_media
@@ -114,7 +115,8 @@
         action: automation.turn_off
         data:
           stop_actions: true
-      - data:
+      - continue_on_error: true
+        data:
           media_content_id: media-source://media_source/local/sounds/alarm_disarmed.mp3
           media_content_type: audio/mpeg
         action: media_player.play_media
@@ -615,7 +617,8 @@
           entity_id: automation.alarm
         action: automation.turn_on
         data: {}
-      - data:
+      - continue_on_error: true
+        data:
           media_content_id: media-source://media_source/local/sounds/alarm_armed.mp3
           media_content_type: audio/mpeg
         action: media_player.play_media
@@ -633,7 +636,8 @@
         action: automation.turn_off
         data:
           stop_actions: true
-      - data:
+      - continue_on_error: true
+        data:
           media_content_id: media-source://media_source/local/sounds/alarm_disarmed.mp3
           media_content_type: audio/mpeg
         action: media_player.play_media
@@ -800,7 +804,9 @@
       - media_player.despacho
     data:
       volume_level: 1
-  - data:
+  # a missing sound file must not stop the camera, snapshot and phone alerts below
+  - continue_on_error: true
+    data:
       media_content_id: media-source://media_source/local/sounds/alarm_siren.mp3
       media_content_type: audio/mpeg
     action: media_player.play_media
