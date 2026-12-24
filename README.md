@@ -62,7 +62,7 @@ docker compose config --quiet
 
 Compose requires `ESPHOME_USERNAME` and `ESPHOME_PASSWORD` (from the untracked `.env`, or set to placeholders as CI does) for every command, so `docker compose config --quiet` fails without them. Always keep `--quiet`: plain `docker compose config` prints the ESPHome password, so do not share its output.
 
-Before merging a change to an automation, replay it on the recorder history with Automation Backtest (listed in [docs/custom-integrations.md](docs/custom-integrations.md)) and attach what it shows: when it would have fired, and which condition stopped it. Read its result with the known limits listed next to it in that file.
+Before merging a change to an automation, replay it on the recorder history with Automation Backtest (listed in [docs/custom-integrations.md](docs/custom-integrations.md)) and attach what it shows: when it would have fired, and which condition stopped it. Read its result with the known limits in the Notes column of that file's source-review table.
 
 For HA-specific validation, also use **Developer Tools → YAML → Check configuration** in the target Home Assistant instance before restarting or reloading a production system. That live check cannot be run from this documentation review.
 
