@@ -46,6 +46,9 @@ point. It includes [`ha/automations.yaml`](../ha/automations.yaml) and
   notifications attach them as `/media/local/snapshots/...`. A retention shell
   command removes alarm snapshots older than 30 days, and every photo older than
   30 days left in the old public `/config/www/snapshots` folder.
+- The alarm siren and the arm/disarm chimes are local files in `/config/media/sounds` (repo
+  `ha/media/sounds/`, untracked; restored per the disaster recovery runbook), played as
+  `media-source://media_source/local/sounds/...`, so they work without internet.
 - `script.anunciar` speaks a message with the Gemini TTS engine on the Cast
   speakers (`donde`: `dormitorio`, `despacho` or `todos` = both, default
   `todos`; an unknown room, including `salon`, logs a warning and speaks

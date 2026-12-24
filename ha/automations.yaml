@@ -96,8 +96,9 @@
           entity_id: automation.alarm
         action: automation.turn_on
         data: {}
-      - data:
-          media_content_id: https://cdn.pixabay.com/download/audio/2025/07/09/audio_a9c21b6107.mp3?filename=dragon-studio-notification-ping-372479.mp3
+      - continue_on_error: true
+        data:
+          media_content_id: media-source://media_source/local/sounds/alarm_armed.mp3
           media_content_type: audio/mpeg
         action: media_player.play_media
         target:
@@ -114,8 +115,9 @@
         action: automation.turn_off
         data:
           stop_actions: true
-      - data:
-          media_content_id: https://cdn.pixabay.com/download/audio/2025/01/22/audio_29d0954d88.mp3?filename=freesoundeffects-notification-disable-291235.mp3
+      - continue_on_error: true
+        data:
+          media_content_id: media-source://media_source/local/sounds/alarm_disarmed.mp3
           media_content_type: audio/mpeg
         action: media_player.play_media
         target:
@@ -615,8 +617,9 @@
           entity_id: automation.alarm
         action: automation.turn_on
         data: {}
-      - data:
-          media_content_id: https://cdn.pixabay.com/download/audio/2025/07/09/audio_a9c21b6107.mp3?filename=dragon-studio-notification-ping-372479.mp3
+      - continue_on_error: true
+        data:
+          media_content_id: media-source://media_source/local/sounds/alarm_armed.mp3
           media_content_type: audio/mpeg
         action: media_player.play_media
         target:
@@ -633,8 +636,9 @@
         action: automation.turn_off
         data:
           stop_actions: true
-      - data:
-          media_content_id: https://cdn.pixabay.com/download/audio/2025/01/22/audio_29d0954d88.mp3?filename=freesoundeffects-notification-disable-291235.mp3
+      - continue_on_error: true
+        data:
+          media_content_id: media-source://media_source/local/sounds/alarm_disarmed.mp3
           media_content_type: audio/mpeg
         action: media_player.play_media
         target:
@@ -800,8 +804,10 @@
       - media_player.despacho
     data:
       volume_level: 1
-  - data:
-      media_content_id: https://cdn.pixabay.com/download/audio/2022/03/09/audio_fb0098c6da.mp3?filename=freesound_community-emergency-alarm-with-reverb-29431.mp3
+  # a missing sound file must not stop the camera, snapshot and phone alerts below
+  - continue_on_error: true
+    data:
+      media_content_id: media-source://media_source/local/sounds/alarm_siren.mp3
       media_content_type: audio/mpeg
     action: media_player.play_media
     target:
