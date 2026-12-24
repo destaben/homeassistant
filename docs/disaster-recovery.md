@@ -31,6 +31,21 @@ Do not run a restore host against the production Zigbee coordinator or network u
 3. Restore `matter-hub/data` and `matter-hub/.env` (mode 0600). If the data directory is lost, create a new non-admin, local-only HA user `matter-hub` with a long-lived token, recreate the bridge filtered on the `matter` entity label, and pair it again in Google Home.
 4. Confirm the Mosquitto password file exists in the restored directory mounted as `/etc/mosquitto/passwd`. Keep anonymous access disabled.
 5. Confirm the Home Assistant, Zigbee2MQTT, ESPHome, and Mosquitto mount paths in [docker-compose.yaml](../docker-compose.yaml) exist inside `/opt/homeassistant`. Adjust only verified replacement-hardware paths; do not add credentials to Compose. Create the private scratch folder of the cat detector, which `allowlist_external_dirs` requires to exist: `mkdir -m 700 ha/faceid_tmp`.
+   Restore the alarm sounds in `ha/media/sounds/` (played from Home Assistant so the siren works without internet;
+   not committed, because the Pixabay licence does not allow redistributing the files on their own). If they are not
+   in the backup, download them again and check the hashes:
+
+   ```bash
+   mkdir -p ha/media/sounds && cd ha/media/sounds
+   curl -fsSL -o alarm_armed.mp3 "https://cdn.pixabay.com/download/audio/2025/07/09/audio_a9c21b6107.mp3"
+   curl -fsSL -o alarm_disarmed.mp3 "https://cdn.pixabay.com/download/audio/2025/01/22/audio_29d0954d88.mp3"
+   curl -fsSL -o alarm_siren.mp3 "https://cdn.pixabay.com/download/audio/2022/03/09/audio_fb0098c6da.mp3"
+   sha256sum -c <<'EOF'
+   85d5a423ffb46c764e34d3a9cd14b13eb094776352a21d82f2775d795617d0df  alarm_armed.mp3
+   d0d6473f9106bc028fb0503646a46be5d44382ace506c3339026106e854099e5  alarm_disarmed.mp3
+   0a879af44d32295d7f380c2f2404005e1ffbc28fb21124459f351e2c3af74fae  alarm_siren.mp3
+   EOF
+   ```
 6. Run the tracked validation commands:
 
    ```bash
@@ -56,6 +71,7 @@ Verify these outcomes in the restored environment before treating it as ready:
 - Home Assistant resolves the entities referenced by automations, scripts, and TTS announcements.
 - The alarm starts disabled until an owner confirms the current door/window contacts, presence states, and phone charging states.
 - Snapshot storage cleanup, alarm notifications, and TTS announcements work as intended.
+- The arm/disarm chimes and the siren play on the bedroom and office speakers from `ha/media/sounds/`.
 
 Record the restore date, configuration revision, backup revision, failures, and follow-up work in the operational record. A successful YAML or Compose validation does not prove live hardware, credentials, integrations, or entity registries were restored correctly.
 
