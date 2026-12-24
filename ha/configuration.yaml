@@ -64,12 +64,9 @@ input_boolean:
     name: Cat water change pending
   cat_litter_pending:
     name: Cat litter clean pending
-  # Live progress on the lock screen (script.progreso_vivo): each person can switch it off.
+  # Live progress on the lock screen (script.progreso_vivo): David's iPhone only; this switch turns it off.
   progreso_vivo_david:
     name: Progreso en pantalla de bloqueo (David)
-    icon: mdi:cellphone-text
-  progreso_vivo_carol:
-    name: Progreso en pantalla de bloqueo (Carol)
     icon: mdi:cellphone-text
 
 input_select:
