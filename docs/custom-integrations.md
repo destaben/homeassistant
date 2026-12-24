@@ -20,8 +20,8 @@ Recorded for Home Assistant `2026.12.2` (the image tag in [docker-compose.yaml](
 | Automation Backtest | `automation_backtest` | `Thonno/ha-automation-backtest` | Integration | Manual copy (not in the Marketplace catalog) | `v2.1.0` |
 | Automation Suggestions | `automation_suggestions` | `Danm72/home-assistant-automation-suggestions` | Integration | Manual copy (not in the Marketplace catalog) | `v1.6.0` |
 | Meross LAN | `meross_lan` | `krahabb/meross_lan` | Integration | Marketplace | `v6.0.4` |
-| Meshtastic | `meshtastic` | `meshtastic/home-assistant` | Integration | Marketplace | `v0.9.0` |
-| Moonraker | `moonraker` | `marcolivierarsenault/moonraker-home-assistant` | Integration | Marketplace | `1.15.1` |
+| Meshtastic | `meshtastic` | `meshtastic/home-assistant` | Integration | Marketplace | `v0.10.1` |
+| Moonraker | `moonraker` | `marcolivierarsenault/moonraker-home-assistant` | Integration | Marketplace | `1.16.0` |
 | Privacy Data Map | `privacy_data_map` | `molehome/ha-privacy-data-map` | Integration | Manual copy (not in the Marketplace catalog) | `v0.1.0` |
 | Spook | `spook` | `frenck/spook` | Integration | Marketplace | `v6.1.0` |
 | Tapo: Cameras Control | `tapo_control` | `JurajNyiri/HomeAssistant-Tapo-Control` | Integration | Marketplace | `7.4.0` |
@@ -30,6 +30,8 @@ Recorded for Home Assistant `2026.12.2` (the image tag in [docker-compose.yaml](
 | Xiaomi Vacuum Map Card | `/local/community/lovelace-xiaomi-vacuum-map-card/` | `PiotrMachowski/lovelace-xiaomi-vacuum-map-card` | Dashboard plugin | Marketplace | `v2.4.1` |
 
 Browser Mod is no longer used by any dashboard since «Principal» was removed (2026-12-22); it stays installed.
+
+Updated through the Marketplace: Moonraker 1.16.0 (2026-12-20), Meshtastic v0.10.1 (2026-12-24).
 
 The Bluetti BT manifest reports `0.2.2`; the Marketplace release is `0.2.3`. Use the release tag.
 
@@ -46,7 +48,7 @@ administrator token.
 | Name | Release reviewed (2026-12-22) | Network | Writes or acts without a user action | Notes |
 |---|---|---|---|---|
 | Spook (`frenck/spook`) | `v6.1.0` | none | runs scripts the user scheduled through Spook; removes a custom integration folder only from the matching repair, never its own | Repairs that rewrite YAML would change the live files that this repository owns: fix the repository and deploy instead of accepting those repairs |
-| Automation Backtest (`Thonno/ha-automation-backtest`) | `v2.1.0` | none | none (replays recorder history in a Jinja sandbox; no service calls) | |
+| Automation Backtest (`Thonno/ha-automation-backtest`) | `v2.1.0` | none | none (replays recorder history in a Jinja sandbox; no service calls) | Known limits in `v2.1.0`, seen on 2026-12-24 when replaying `presence.alarm_disarm` and `alarm.disarm_morning` (not from upstream notes): a template that subtracts `last_changed` values fails (the run is reported as uncertain), and a `not` inside an `or` condition is reported as blocking. Check such results against the recorder history |
 | Privacy Data Map (`molehome/ha-privacy-data-map`) | `v0.1.0` | only the opt-in "live medals" download (off by default): a signed, size-capped GET that sends no data | fires its own `privacy_data_map` change event | Keep live medals off |
 | Automation Suggestions (`Danm72/home-assistant-automation-suggestions`) | `v1.6.0` | none | creates one persistent notification with the suggestions; keeps its state (dismissed ideas) in `.storage/automation_suggestions.persisted` | Release from 2026-01; check its log after the first run on 2026.12 |
 
