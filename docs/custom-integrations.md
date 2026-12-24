@@ -46,28 +46,12 @@ administrator token.
 | Name | Release reviewed (2026-12-22) | Network | Writes or acts without a user action | Notes |
 |---|---|---|---|---|
 | Spook (`frenck/spook`) | `v6.1.0` | none | runs scripts the user scheduled through Spook; removes a custom integration folder only from the matching repair, never its own | Repairs that rewrite YAML would change the live files that this repository owns: fix the repository and deploy instead of accepting those repairs |
-| Automation Backtest (`Thonno/ha-automation-backtest`) | `v2.1.0` | none | none (replays recorder history in a Jinja sandbox; no service calls) | |
+| Automation Backtest (`Thonno/ha-automation-backtest`) | `v2.1.0` | none | none (replays recorder history in a Jinja sandbox; no service calls) | Known limits in `v2.1.0`: a template that subtracts `last_changed` values fails (the run is reported as uncertain), and a `not` inside an `or` condition is reported as blocking. Check such results against the recorder history |
 | Privacy Data Map (`molehome/ha-privacy-data-map`) | `v0.1.0` | only the opt-in "live medals" download (off by default): a signed, size-capped GET that sends no data | fires its own `privacy_data_map` change event | Keep live medals off |
 | Automation Suggestions (`Danm72/home-assistant-automation-suggestions`) | `v1.6.0` | none | creates one persistent notification with the suggestions; keeps its state (dismissed ideas) in `.storage/automation_suggestions.persisted` | Release from 2026-01; check its log after the first run on 2026.12 |
 
 `probatio`, imported by Privacy Data Map without a requirement, is Home Assistant's own validation library (pinned
 in core's `package_constraints.txt`).
-
-## First reports of the review tools (2026-12-24)
-
-- Spook repairs, fixed live: the `matter` label used `mdi:google-home`, which Material Design Icons 7 no longer has
-  (now `mdi:google-assistant`); seven old LLM Vision camera images in `www/llmvision/` were served without a login
-  at `/local/llmvision/...` and no dashboard used them (moved to `ha/archive/llmvision-www-20261224/`, outside
-  `www/`); the long-term statistics of 90 entities that no longer exist were cleared.
-- Spook findings that stay open: automatic backups are kept on this machine only (`backup.local`, three copies), and
-  the kitchen presence sensor (`sensor.presence_1_battery`) is at 20 % with no low-battery sensor of its own.
-- Automation Backtest limits seen on 2026.12.2: a template that subtracts `last_changed` values fails
-  (`presence.alarm_disarm` is reported as uncertain on every run), and a `not` inside an `or` condition is read as
-  blocking (`alarm.disarm_morning` looks blocked on most mornings). The recorder history shows both work. Read
-  such results against the history before changing an automation.
-- Privacy Data Map lists Color Extractor and Tapo Control under "unknown connection": Color Extractor downloads
-  the album art URL the media player gives it, and Tapo Control talks to the cameras on the LAN.
-- Automation Suggestions: no suggestions and no stale automations in its first analysis.
 
 ## Updating
 
