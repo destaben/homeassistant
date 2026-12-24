@@ -1,8 +1,8 @@
 """Sounds played on the speakers come from this Home Assistant, never from the internet.
 
 The alarm siren and the arm/disarm chimes must play during an internet outage, and an
-outside host must not learn when the alarm fires. Media files live in `ha/media/` (not
-tracked) and are played as `media-source://media_source/local/...`.
+outside host must not learn when the alarm fires. Media files live in `ha/media/sounds/`
+(untracked) and are played as `media-source://media_source/local/...`.
 
 Scope: the values of `media_content_id` and `media_file` keys, read as text. A URL built by a
 template at run time is not seen; notification links and images are not media played aloud.
