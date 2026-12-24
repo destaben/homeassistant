@@ -1809,7 +1809,7 @@
 - id: ender_live_progress
   alias: ender.live_progress
   description: >-
-    Print progress on the lock screen of both phones (script.progreso_vivo): every 5 % and on state changes while
+    Print progress on David's lock screen (script.progreso_vivo): every 5 % and on state changes while
     printing, with the time left as a countdown; cleared when the print ends.
   triggers:
     - trigger: state
@@ -1854,7 +1854,7 @@
 - id: vacuum_live_progress
   alias: vacuum.live_progress
   description: >-
-    Vacuum progress on the lock screen of both phones (script.progreso_vivo): the room it is cleaning and the area
+    Vacuum progress on David's lock screen (script.progreso_vivo): the room it is cleaning and the area
     so far, updated when the room changes; cleared when it is back on the dock.
   triggers:
     - trigger: state
@@ -1901,14 +1901,12 @@
     - trigger: state
       entity_id:
         - input_boolean.progreso_vivo_david
-        - input_boolean.progreso_vivo_carol
       to: "off"
   actions:
     - variables:
         persona: "{{ trigger.entity_id.split('_')[-1] }}"
         notify_por_persona:
           david: notify.mobile_app_david_iphone
-          carol: notify.mobile_app_pixel_10a
         # one template: as its own variable the stored "{...}" would be turned into a dict by Home Assistant
         activos: >-
           {%- set raw = states('input_text.progreso_vivo_activos') | string -%}

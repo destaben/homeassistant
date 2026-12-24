@@ -693,8 +693,8 @@ light_white:
 progreso_vivo:
   alias: Progreso en la pantalla de bloqueo
   description: >-
-    Starts, updates or ends a Live Activity (iPhone) / Live Update (Android) with the same tag on each phone.
-    Per person: input_boolean.progreso_vivo_<person> off means nothing is shown (and a running one is cleared);
+    Starts, updates or ends a Live Activity with the same tag on each phone in the list: David's iPhone only (Carol's
+    Android phone gets no live progress, on request, 2026-12-24). Per person: input_boolean.progreso_vivo_<person> off means nothing is shown (and a running one is cleared);
     at night (23:00-08:00, or the alarm armed with someone home) no new activity starts, because the first push of
     an activity always alerts, while one already running keeps updating silently. iOS ends activities after 8 h, so one
     running for 7.5 h is restarted.
@@ -744,9 +744,6 @@ progreso_vivo:
           - key: david
             notify: notify.mobile_app_david_iphone
             switch: input_boolean.progreso_vivo_david
-          - key: carol
-            notify: notify.mobile_app_pixel_10a
-            switch: input_boolean.progreso_vivo_carol
         # Night, decided by Home Assistant (the phones stay on at night for the urgent alerts): 23:00-08:00, or the
         # alarm armed with someone home (gone to bed earlier).
         quiet_hours: >-
