@@ -40,8 +40,6 @@ services:
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
-    depends_on:
-      - homeassistant
 
   zigbee2mqtt:
     container_name: zigbee2mqtt

@@ -7,11 +7,13 @@ HTTPS in front of it on the LAN:
 - It listens on port 443 of the host (host network) and forwards to Home Assistant on `127.0.0.1:8123`. Port 8123
   keeps working over plain HTTP, so nothing that uses it today breaks.
 - The certificate is a real Let's Encrypt one, obtained through a DNS-01 challenge on Cloudflare (the zone's DNS is
-  there). Nothing is published to the Internet: no port forwarding, no Cloudflare proxy, no listener on port 80.
+  there). No service is reachable from the Internet: no port forwarding, no Cloudflare proxy, no listener on port 80.
+  What does become public: the name (in the Certificate Transparency logs, like every Let's Encrypt certificate) and,
+  through the DNS record, the host's LAN address. Both are harmless outside the LAN.
 - The name resolves through a public DNS-only `A` record to the host's LAN address, so it works at home and over the
   Cloudflare WARP access the same way. Outside the LAN or WARP the address leads nowhere.
 - Home Assistant trusts `X-Forwarded-For` only from loopback (`http.trusted_proxies` in `ha/configuration.yaml`), so
-  logins and bans see the phone's address, not the proxy's.
+  its logs and failed-login notifications show the phone's address, not the proxy's (IP bans are not enabled).
 
 The name and the token are deployment data: they live in `ha-proxy/.env` on the host (untracked, mode 0600) and never
 in this public repository.
@@ -21,7 +23,9 @@ in this public repository.
 1. **Cloudflare API token**: My Profile → API Tokens → Create Token → «Edit zone DNS» template, permission
    *Zone · DNS · Edit*, zone resources limited to the one zone. Nothing else.
 2. **DNS record**: in that zone, an `A` record for the chosen name pointing at the host's LAN address, **DNS only**
-   (grey cloud; proxied would send traffic to Cloudflare and fail).
+   (grey cloud; proxied would send traffic to Cloudflare and fail). Some resolvers drop public answers that point at
+   a private address (DNS rebind protection: OpenWrt's dnsmasq does by default, AdGuard Home can). If the name does not
+   resolve at home, add an exception for it on the resolver the phones use.
 3. **`ha-proxy/.env`** on the host, mode 0600:
 
    ```sh
@@ -29,16 +33,25 @@ in this public repository.
    CF_API_TOKEN=<token>
    ```
 
-4. **Deploy** (Home Assistant needs a restart for the `http:` block):
+4. **Deploy**. The host's deployment directory is not a git checkout and may differ from this repository, so copy
+   only what this needs:
+   - copy `ha-proxy/` (the `Dockerfile` and `Caddyfile`) and add the `ha-proxy` service to the host's
+     `docker-compose.yaml`; do not create `ha-proxy/data/` or `ha-proxy/config/` yourself: Caddy runs as root with
+     every capability dropped, so it can only write directories root owns, which is what Docker creates on the first
+     start;
+   - add the `http:` block to the host's `ha/configuration.yaml` by hand (check it has no `http:` key already), then
+     run `docker exec homeassistant python -m homeassistant --script check_config -c /config`;
+   - start the proxy alone and restart Home Assistant for the `http:` block:
 
    ```sh
-   docker compose build ha-proxy && docker compose up -d ha-proxy
+   docker compose build ha-proxy && docker compose up -d --no-deps ha-proxy
    docker compose restart homeassistant
    docker logs ha-proxy 2>&1 | grep -i -E 'certificate obtained|error'
    ```
 
-5. **Home Assistant**: Settings → System → Network → *Home Assistant URL*: set the local and the Internet URL to
-   `https://<name>`.
+5. **Home Assistant**: Settings → System → Network → *Home Assistant URL*: set the **local** URL to `https://<name>`.
+   Leave the Internet URL alone unless nothing uses it: the name only works on the LAN or WARP, and links built from
+   the Internet URL (notification pictures, links sent out) would stop opening elsewhere.
 6. **Phones** (Companion app → Settings → Companion app → server): internal and external URL `https://<name>`.
    Allow the microphone when the app asks the first time you talk.
 
