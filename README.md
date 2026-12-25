@@ -21,6 +21,7 @@ nginx and Cloudflared are not defined in the tracked Compose file. Check the cur
 ## Repository Guide
 
 - [ha/configuration.yaml](ha/configuration.yaml) is the Home Assistant entry point and includes automations and scripts.
+- [ha/packages/](ha/packages/) holds self-contained feature files loaded as Home Assistant packages; today the estimated device consumption for the Energy dashboard ([docs/energy.md](docs/energy.md)).
 - [ha/automations.yaml](ha/automations.yaml) and [ha/scripts.yaml](ha/scripts.yaml) hold automation and script configuration. The dashboard («Casa») is not in this repository: it is generated and released from homelab-infra (`floorplan/`).
 - [ha/secrets.yaml.example](ha/secrets.yaml.example) contains secret-key names and placeholder values. Supply credentials locally, reference them with `!secret`, and never commit real values.
 - [mosquitto/config/mosquitto.conf](mosquitto/config/mosquitto.conf) configures the broker to require a password file at `/etc/mosquitto/passwd`; Compose maps `mosquitto/certs/` to that container path.
@@ -53,7 +54,7 @@ On this host, run Docker commands as a user in the `docker` group with `docker c
 ```bash
 pip install yamllint
 yamllint -c .yamllint.yml \
-  ha/configuration.yaml ha/automations.yaml ha/scripts.yaml \
+  ha/configuration.yaml ha/packages/*.yaml ha/automations.yaml ha/scripts.yaml \
   ha/scenes.yaml ha/secrets.yaml.example \
   docker-compose.yaml .yamllint.yml .github/workflows/*.yml .github/ISSUE_TEMPLATE/*.yml
 python -m unittest discover -s tests -t .
@@ -81,7 +82,7 @@ cd /opt/homeassistant
 mkdir -m 700 ha/faceid_tmp  # cat detector scratch folder; allowlist_external_dirs requires it
 pip install yamllint
 yamllint -c .yamllint.yml \
-  ha/configuration.yaml ha/automations.yaml ha/scripts.yaml \
+  ha/configuration.yaml ha/packages/*.yaml ha/automations.yaml ha/scripts.yaml \
   ha/scenes.yaml ha/secrets.yaml.example \
   docker-compose.yaml .yamllint.yml .github/workflows/*.yml .github/ISSUE_TEMPLATE/*.yml
 docker compose config --quiet
