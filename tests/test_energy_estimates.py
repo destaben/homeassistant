@@ -12,6 +12,14 @@ import unicodedata
 import unittest
 
 PACKAGE = Path(__file__).resolve().parent.parent / "ha" / "packages" / "energy_estimates.yaml"
+EXTERNAL = {
+    "sensor.el30v2000000000000_ac_output_power", "sensor.el30v2000000000000_ac_input_power",
+    "sensor.el30v2000000000000_battery_soc", "fan.zhimi_mc2_8977_air_purifier", "remote.salon", "remote.bedroom_tv",
+    "media_player.salon", "media_player.dormitorio", "media_player.despacho", "vacuum.xiaomi_robot_vacuum_x20",
+    "switch.asus_pc", "light.0xb40ecfd17abb0000", "light.gu10_pasillo", "light.0xb40ecfd0331f0000",
+    "light.0xb40ecfd099210000", "light.0xb40ecfd02b260000", "light.0xb40ecfd122d40000", "light.0xb40ecfd0362b0000",
+    "light.yeelink_color3_6f42_light", "light.despacho_screen_power_display_backlight",
+}
 # Power sensors that feed other templates only and are not listed as dashboard devices.
 HELPERS = {"sensor.potencia_bluetti_salida"}
 
@@ -74,11 +82,18 @@ class EnergyEstimatesTest(unittest.TestCase):
                 self.assertRegex(block, r"max_sub_interval:\n\s+minutes: \d+")
                 self.assertRegex(block, r"unique_id: energy_\w+")
 
-    def test_templates_reference_only_sensors_defined_here_or_external_sources(self):
+    def test_internal_references_are_sensors_defined_here(self):
         defined = set(power_sensors(self.text))
         for entity in set(re.findall(r"sensor\.potencia_[a-z0-9_]+", self.text)):
             with self.subTest(entity=entity):
                 self.assertIn(entity, defined)
+
+    def test_external_entities_are_the_reviewed_list(self):
+        # Entities owned by other integrations. A rename there silently turns an estimate into its fallback value,
+        # so adding or changing one here must be a deliberate edit of this list (checked against the live instance).
+        found = set(re.findall(r"'((?:sensor|fan|remote|media_player|vacuum|switch|light)\.[a-z0-9_]+)'", self.text))
+        found -= set(power_sensors(self.text))
+        self.assertEqual(found, EXTERNAL)
 
 
 if __name__ == "__main__":

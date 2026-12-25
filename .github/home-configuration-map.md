@@ -29,6 +29,9 @@ configuration-owned capabilities:
   activity, and five (`meshtastic_last_*`) keep each channel's latest message,
   read by the `Meshtastic Last *` template sensors.
 - Derivative and statistics sensors summarize configured Meshtastic counters.
+- Estimated device consumption ([`ha/packages/energy_estimates.yaml`](../ha/packages/energy_estimates.yaml)): a
+  power template (`sensor.potencia_*`, W) and an integration sensor (`sensor.energia_*`, kWh) per unmetered device,
+  plus the filtered Bluetti input and output; the kWh sensors are the Energy dashboard's estimated devices.
 - One light group, `Luz pasillo` (`light.luz_pasillo`), controls the whole
   hallway: six Zigbee2MQTT-discovered bulbs and the `GU10 pasillo` Bluetooth
   bulb. It is on when any member is on.

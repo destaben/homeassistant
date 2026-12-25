@@ -45,7 +45,7 @@ The hallway Tuya Bluetooth bulb is driven by this repository's own `tuya_beacon_
 
 ## Validation
 
-The tracked [GitHub Actions workflow](.github/workflows/validate.yml) runs YAML linting, Docker Compose validation, the unit tests (`tuya_beacon_p1` and the local-media check; `python -m unittest discover -s tests -t .`), and a Home Assistant configuration check. The Home Assistant check is blocking: syntax and configuration errors fail the job. Device-registry references may not resolve outside the live instance, so those automations log setup errors in CI without failing it; a passing check does not prove that device-linked automations work on the live system. Pull-request runs are path-filtered; the trigger paths in the workflow are the source of truth; pushes to `main` or `master` trigger the workflow.
+The tracked [GitHub Actions workflow](.github/workflows/validate.yml) runs YAML linting, Docker Compose validation, the unit tests (`tuya_beacon_p1`, the local-media check and the energy-estimates contract; `python -m unittest discover -s tests -t .`), and a Home Assistant configuration check. The Home Assistant check is blocking: syntax and configuration errors fail the job. Device-registry references may not resolve outside the live instance, so those automations log setup errors in CI without failing it; a passing check does not prove that device-linked automations work on the live system. Pull-request runs are path-filtered; the trigger paths in the workflow are the source of truth; pushes to `main` or `master` trigger the workflow.
 
 Run the checks locally from the repository root:
 

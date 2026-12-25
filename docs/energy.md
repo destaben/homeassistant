@@ -60,16 +60,20 @@ and an `integration` sensor that turns it into kWh; the kWh sensors are the dash
 package is loaded by `homeassistant: packages: !include_dir_named packages` in configuration.yaml.
 
 - **Measured:** the Bluetti EL30V2 power station reports its AC input and output over Bluetooth. The readings carry
-  impossible spikes, so the templates keep the last good output above 100 W, and replace an input that exceeds the
-  output by more than 40 W while the battery is full by output + 12 W (the station's typical own loss).
+  impossible spikes. Output: a reading of 100 W or more keeps the last good value (only the network and the purifier
+  hang off the station; anything else plugged into it would be undercounted). Input: a reading that exceeds the
+  output by more than 40 W while the battery is full, or any reading of 400 W or more, is replaced by output + 12 W
+  (the station's typical own loss), so a recharge faster than 400 W is undercounted; an unavailable input keeps the
+  last value, and an unknown charge level counts as not full.
 - **From Home Assistant state:** TV and projector (Android TV remote on/off), speakers (playing or idle), purifier
   (off, Sleep, fan percentage), vacuum base (drying, washing, charging, idle), the laptop and its dock (the
   wake-on-LAN switch), lights (on/off and brightness) and the desk display backlight.
 - **Constant:** fridge, mini PC, powerline adapters, cameras, printer host, console rest mode, network printer,
   small smart devices and kitchen/charger standby.
 
-Every template returns a number even when its source is unavailable (it falls back to the idle value), so the
-integration keeps counting. `method: left` matches step-shaped sources and `max_sub_interval` keeps a constant
+Every template returns a number even when its source is unavailable, so the integration keeps counting: the
+state-based and constant estimates fall back to the device's idle value, and the two Bluetti templates to their last
+value (input: output + 12 W before the first reading). `method: left` matches step-shaped sources and `max_sub_interval` keeps a constant
 source counting, since a template with a fixed value never changes state. The values are estimates (about ±20 %).
 
 In the dashboard, the purifier and network estimates are set as included in the Bluetti input (*upstream device*),
