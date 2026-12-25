@@ -21,7 +21,9 @@ documentation. Update this map only when its tracked sources change.
 
 [`ha/configuration.yaml`](../ha/configuration.yaml) is the Home Assistant entry
 point. It includes [`ha/automations.yaml`](../ha/automations.yaml) and
-[`ha/scripts.yaml`](../ha/scripts.yaml), and defines these configuration-owned capabilities:
+[`ha/scripts.yaml`](../ha/scripts.yaml), loads the packages in [`ha/packages/`](../ha/packages/) (the estimated
+device consumption for the Energy dashboard, see [`docs/energy.md`](../docs/energy.md)), and defines these
+configuration-owned capabilities:
 
 - Ten `input_text` helpers: five keep the recent public Meshtastic
   activity, and five (`meshtastic_last_*`) keep each channel's latest message,

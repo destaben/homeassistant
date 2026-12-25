@@ -11,6 +11,7 @@ and its `energy/*` WebSocket commands do not exist, even if `.storage/energy` ho
 | Grid consumption | `edata:<scups>_consumption` | e-data custom integration (Datadis), hourly, one to two days behind |
 | Grid cost | `edata:<scups>_cost` | e-data billing (options flow), from the chosen start date, but in PVPC mode never earlier than the 28-day PVPC window allows |
 | Individual devices | the `*_energy` sensors of the metered smart plugs | Meross LAN and MQTT plugs |
+| Estimated devices | `sensor.energia_*` from [ha/packages/energy_estimates.yaml](../ha/packages/energy_estimates.yaml) | power templates integrated to kWh (see below) |
 
 `<scups>` is the short supply id e-data shows as the config entry title.
 
@@ -49,3 +50,34 @@ invoice with the fields alone:
 
 The calibration drifts month to month; recompute it from each new invoice and re-run the options flow with the new
 values (it asks for the date to recompute from; hours older than about 28 days cannot be priced). The actual figures live in the private vault, not here.
+
+## Estimated devices
+
+Devices without a meter are added as estimates, so that the dashboard's untracked consumption only holds what is
+really unknown (cooking, washing, anything not listed). The package
+[ha/packages/energy_estimates.yaml](../ha/packages/energy_estimates.yaml) has, per device, a power template in W
+and an `integration` sensor that turns it into kWh; the kWh sensors are the dashboard's individual devices. The
+package is loaded by `homeassistant: packages: !include_dir_named packages` in configuration.yaml.
+
+- **Measured:** the Bluetti EL30V2 power station reports its AC input and output over Bluetooth. The readings carry
+  impossible spikes, so the templates keep the last good output above 100 W, and replace an input that exceeds the
+  output by more than 40 W while the battery is full by output + 12 W (the station's typical own loss).
+- **From Home Assistant state:** TV and projector (Android TV remote on/off), speakers (playing or idle), purifier
+  (off, Sleep, fan percentage), vacuum base (drying, washing, charging, idle), the laptop and its dock (the
+  wake-on-LAN switch), lights (on/off and brightness) and the desk display backlight.
+- **Constant:** fridge, mini PC, powerline adapters, cameras, printer host, console rest mode, network printer,
+  small smart devices and kitchen/charger standby.
+
+Every template returns a number even when its source is unavailable (it falls back to the idle value), so the
+integration keeps counting. `method: left` matches step-shaped sources and `max_sub_interval` keeps a constant
+source counting, since a template with a fixed value never changes state. The values are estimates (about ±20 %).
+
+In the dashboard, the purifier and network estimates are set as included in the Bluetti input (*upstream device*),
+so the Bluetti's remaining share is its own conversion and charging loss.
+
+### Calibrating
+
+The grid data arrives one to two days late, so judge the estimates on complete days only. Between about 01:00 and
+06:00 nothing but standby runs: over a week, compare the sum of the estimated devices with the grid consumption in
+those hours and adjust the constant values (the fridge first, as it is the largest). When a device gets a real meter,
+replace its template with the meter's sensor and move the dashboard entry to the meter's energy sensor.

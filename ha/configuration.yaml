@@ -1,4 +1,6 @@
 homeassistant:
+  # Self-contained feature files (ha/packages/*.yaml), e.g. the estimated device consumption for the Energy dashboard.
+  packages: !include_dir_named packages
   # Media served as /media/local/... needs a login, unlike /config/www (/local/...), so camera snapshots live
   # here. Inside the persistent ./ha mount, unlike the container's default /media. Media dirs are allowlisted.
   media_dirs:

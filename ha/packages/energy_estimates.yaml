@@ -1,0 +1,394 @@
+# Estimated always-on consumption for the Energy dashboard (docs/energy.md, "Estimated devices").
+#
+# Each device gets a power sensor in W (measured where the device reports it, otherwise an estimate from its model
+# and, where Home Assistant knows it, its current state) and an energy sensor in kWh integrated from it. The energy
+# sensors are listed as individual devices in the Energy dashboard so that "untracked consumption" shrinks to what
+# is really unknown (cooking, washing, anything not listed here).
+#
+# Every template always returns a number: an unavailable source falls back to the device's idle value, so the
+# integration keeps counting. Values are estimates (about +-20 %); recalibrate them against the night-time grid
+# floor as described in docs/energy.md.
+
+template:
+  - sensor:
+      # ---- Measured: the Bluetti EL30V2 power station (ONT, router, Wi-Fi access point and purifier hang off it)
+      # Its Bluetooth readings carry impossible spikes. Output above 100 W cannot be the network and purifier, so
+      # the last good value is kept.
+      - name: "Potencia Bluetti salida"
+        unique_id: power_bluetti_output
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+        state: >-
+          {% set o = states('sensor.el30v2000000000000_ac_output_power') | float(-1) %}
+          {{ o if 0 <= o < 100 else (this.state | float(12)) }}
+      # Wall input. While the battery is full (99-100 %) input cannot exceed output by more than 40 W, so larger
+      # values are spikes and are replaced by output plus the station's typical own loss (12 W). During a power
+      # cut the input is a valid 0.
+      - name: "Potencia Bluetti entrada"
+        unique_id: power_bluetti_input
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+        state: >-
+          {% set i = states('sensor.el30v2000000000000_ac_input_power') | float(-1) %}
+          {% set o = states('sensor.potencia_bluetti_salida') | float(12) %}
+          {% set soc = states('sensor.el30v2000000000000_battery_soc') | float(100) %}
+          {{ i if 0 <= i < 400 and (i <= o + 40 or soc < 99) else (o + 12) | round(1) }}
+
+      # ---- On the Bluetti: purifier (estimated from its mode) and the network (measured output minus purifier)
+      - name: "Potencia estimada purificador"
+        unique_id: power_est_purifier
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+        state: >-
+          {% set f = 'fan.zhimi_mc2_8977_air_purifier' %}
+          {% if not is_state(f, 'on') %}0.5
+          {% elif state_attr(f, 'preset_mode') == 'Sleep' %}2.5
+          {% else %}{% set p = state_attr(f, 'percentage') | int(33) %}{{ 5 if p <= 34 else 12 if p <= 67 else 28 }}
+          {% endif %}
+      - name: "Potencia estimada red"
+        unique_id: power_est_network
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+        state: >-
+          {% set o = states('sensor.potencia_bluetti_salida') | float(12) %}
+          {% set p = states('sensor.potencia_estimada_purificador') | float(2.5) %}
+          {{ [o - p, 0] | max | round(1) }}
+
+      # ---- Estimated from Home Assistant state
+      - name: "Potencia estimada tele salon"
+        unique_id: power_est_tv_salon
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+        # 40" 4K TV about 55 W plus its Chromecast; off: TV standby plus Chromecast idle
+        state: "{{ 58 if is_state('remote.salon', 'on') else 2 }}"
+      - name: "Potencia estimada proyector dormitorio"
+        unique_id: power_est_projector
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+        # budget LED projector about 60 W plus its Chromecast; off: standby plus Chromecast idle
+        state: "{{ 62.5 if is_state('remote.bedroom_tv', 'on') else 2 }}"
+      - name: "Potencia estimada altavoces"
+        unique_id: power_est_speakers
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+        state: >-
+          {% set ns = namespace(w=0) %}
+          {% for e in ['media_player.salon', 'media_player.dormitorio', 'media_player.despacho'] %}
+            {% set ns.w = ns.w + (3.5 if is_state(e, 'playing') else 1.8) %}
+          {% endfor %}
+          {{ ns.w | round(1) }}
+      - name: "Potencia estimada aspiradora base"
+        unique_id: power_est_vacuum_base
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+        # self-wash base: hot-air mop drying, mop washing, charging, idle
+        state: >-
+          {% set v = 'vacuum.xiaomi_robot_vacuum_x20' %}
+          {% if state_attr(v, 'drying') %}45
+          {% elif state_attr(v, 'washing') %}20
+          {% elif state_attr(v, 'charging') %}35
+          {% else %}3
+          {% endif %}
+      - name: "Potencia estimada ASUS"
+        unique_id: power_est_asus
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+        state: "{{ 30 if is_state('switch.asus_pc', 'on') else 1 }}"
+      - name: "Potencia estimada dock y monitor"
+        unique_id: power_est_dock_monitor
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+        # Dell D6000 dock about 8 W plus a monitor about 25 W while the ASUS runs; standby otherwise
+        state: "{{ 33 if is_state('switch.asus_pc', 'on') else 6 }}"
+      - name: "Potencia estimada luces pasillo"
+        unique_id: power_est_hallway_lights
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+        # seven 5 W GU10 bulbs: 0.4 W standby, linear with brightness when on
+        state: >-
+          {% set ns = namespace(w=0) %}
+          {% for e in ['light.0xb40ecfd17abb0000', 'light.gu10_pasillo', 'light.0xb40ecfd0331f0000',
+                       'light.0xb40ecfd099210000', 'light.0xb40ecfd02b260000', 'light.0xb40ecfd122d40000',
+                       'light.0xb40ecfd0362b0000'] %}
+            {% set b = state_attr(e, 'brightness') | int(255) %}
+            {% set ns.w = ns.w + (0.4 + 4.6 * b / 255 if is_state(e, 'on') else 0.4) %}
+          {% endfor %}
+          {{ ns.w | round(1) }}
+      - name: "Potencia estimada lampara dormitorio"
+        unique_id: power_est_bedroom_lamp
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+        state: >-
+          {% set e = 'light.yeelink_color3_6f42_light' %}
+          {% set b = state_attr(e, 'brightness') | int(255) %}
+          {{ (0.5 + 9 * b / 255) | round(1) if is_state(e, 'on') else 0.5 }}
+      - name: "Potencia estimada pantalla despacho"
+        unique_id: power_est_desk_screen
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+        state: "{{ 1.2 if is_state('light.despacho_screen_power_display_backlight', 'on') else 0.5 }}"
+
+      # ---- Constant estimates (no state in Home Assistant)
+      - name: "Potencia estimada nevera"
+        unique_id: power_est_fridge
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+        # old ~170 cm fridge with top freezer: about 350 kWh a year
+        state: "40"
+      - name: "Potencia estimada bmax"
+        unique_id: power_est_bmax
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+        state: "7.5"
+      - name: "Potencia estimada PLC"
+        unique_id: power_est_powerline
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+        state: "5.5"
+      - name: "Potencia estimada camaras"
+        unique_id: power_est_cameras
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+        state: "6.5"
+      - name: "Potencia estimada Pi impresora 3D"
+        unique_id: power_est_printer_pi
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+        state: "3"
+      - name: "Potencia estimada PS4 reposo"
+        unique_id: power_est_ps4_rest
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+        state: "6"
+      - name: "Potencia estimada impresora HP"
+        unique_id: power_est_hp_printer
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+        state: "2"
+      - name: "Potencia estimada domotica pequena"
+        unique_id: power_est_small_smart
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+        # presence sensor, smart plugs' own draw, Meshtastic node
+        state: "5"
+      - name: "Potencia estimada esperas cocina y cargadores"
+        unique_id: power_est_standby_misc
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+        # kitchen appliance clocks, intercom, chargers left plugged in
+        state: "5.5"
+
+sensor:
+  # kWh from each power sensor. method left suits step-shaped sources; max_sub_interval keeps constant sources
+  # counting (a template with a fixed value never changes state).
+  - platform: integration
+    source: sensor.potencia_bluetti_entrada
+    name: "Energia Bluetti entrada"
+    unique_id: energy_bluetti_input
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    source: sensor.potencia_estimada_purificador
+    name: "Energia estimada purificador"
+    unique_id: energy_est_purifier
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    source: sensor.potencia_estimada_red
+    name: "Energia estimada red"
+    unique_id: energy_est_network
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    source: sensor.potencia_estimada_tele_salon
+    name: "Energia estimada tele salon"
+    unique_id: energy_est_tv_salon
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    source: sensor.potencia_estimada_proyector_dormitorio
+    name: "Energia estimada proyector dormitorio"
+    unique_id: energy_est_projector
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    source: sensor.potencia_estimada_altavoces
+    name: "Energia estimada altavoces"
+    unique_id: energy_est_speakers
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    source: sensor.potencia_estimada_aspiradora_base
+    name: "Energia estimada aspiradora base"
+    unique_id: energy_est_vacuum_base
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    source: sensor.potencia_estimada_asus
+    name: "Energia estimada ASUS"
+    unique_id: energy_est_asus
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    source: sensor.potencia_estimada_dock_y_monitor
+    name: "Energia estimada dock y monitor"
+    unique_id: energy_est_dock_monitor
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    source: sensor.potencia_estimada_luces_pasillo
+    name: "Energia estimada luces pasillo"
+    unique_id: energy_est_hallway_lights
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    source: sensor.potencia_estimada_lampara_dormitorio
+    name: "Energia estimada lampara dormitorio"
+    unique_id: energy_est_bedroom_lamp
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    source: sensor.potencia_estimada_pantalla_despacho
+    name: "Energia estimada pantalla despacho"
+    unique_id: energy_est_desk_screen
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    source: sensor.potencia_estimada_nevera
+    name: "Energia estimada nevera"
+    unique_id: energy_est_fridge
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    source: sensor.potencia_estimada_bmax
+    name: "Energia estimada bmax"
+    unique_id: energy_est_bmax
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    source: sensor.potencia_estimada_plc
+    name: "Energia estimada PLC"
+    unique_id: energy_est_powerline
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    source: sensor.potencia_estimada_camaras
+    name: "Energia estimada camaras"
+    unique_id: energy_est_cameras
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    source: sensor.potencia_estimada_pi_impresora_3d
+    name: "Energia estimada Pi impresora 3D"
+    unique_id: energy_est_printer_pi
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    source: sensor.potencia_estimada_ps4_reposo
+    name: "Energia estimada PS4 reposo"
+    unique_id: energy_est_ps4_rest
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    source: sensor.potencia_estimada_impresora_hp
+    name: "Energia estimada impresora HP"
+    unique_id: energy_est_hp_printer
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    source: sensor.potencia_estimada_domotica_pequena
+    name: "Energia estimada domotica pequena"
+    unique_id: energy_est_small_smart
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    source: sensor.potencia_estimada_esperas_cocina_y_cargadores
+    name: "Energia estimada esperas cocina y cargadores"
+    unique_id: energy_est_standby_misc
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 5
