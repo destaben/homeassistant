@@ -111,6 +111,7 @@ be restored.
 - See [Wake-on-LAN for the laptops](docs/wake-on-lan.md) for the MAC lookup and per-device setup.
 - See [Live progress on the lock screen](docs/live-progress.md) for the printer and vacuum Live Activities and their per-phone setup.
 - See [Urgent alerts](docs/urgent-alerts.md) for the alerts that ring both phones at any hour (critical on iOS, alarm stream on Android).
+- See [HTTPS proxy](docs/https-proxy.md) for `ha-proxy` (Caddy, LAN only), which camera two-way audio needs, and its setup (Cloudflare DNS token, DNS record, URLs on the phones).
 - See [ICP re-arm](docs/icp-rearm.md) for re-arming the ICP after a trip. It runs on the router (manual, from Telegram); nothing in this repository's Home Assistant configuration takes part.
 - See [Energy dashboard](docs/energy.md) for the energy integration, its sources and the billing rules behind the grid cost.
 

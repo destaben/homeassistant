@@ -1,0 +1,30 @@
+# HTTPS in front of Home Assistant (docs/https-proxy.md). Browsers only give a page the microphone over HTTPS, which
+# camera two-way audio needs. The name and the Cloudflare token come from ha-proxy/.env on the host (untracked):
+#   HA_PROXY_DOMAIN=<name under a zone on Cloudflare>   CF_API_TOKEN=<token with Zone:DNS:Edit on that zone only>
+{
+	admin off
+	# HTTPS only: no listener on port 80 (the certificate comes through DNS, not HTTP)
+	auto_https disable_redirects
+	servers {
+		protocols h1 h2
+	}
+}
+
+{$HA_PROXY_DOMAIN}:443 {
+	tls {
+		dns cloudflare {env.CF_API_TOKEN}
+		# The router sends every LAN DNS query to its AdGuard, which caches the challenge record's absence, so Caddy's
+		# own propagation check never sees it: skip that check and give the record a minute before Let's Encrypt
+		# (which checks from outside) is told to look.
+		propagation_timeout -1
+		propagation_delay 60s
+	}
+	encode zstd gzip
+	# Home Assistant listens on the host network; the frontend's WebSocket goes through as well
+	reverse_proxy 127.0.0.1:8123
+	header Strict-Transport-Security "max-age=31536000"
+	log {
+		output stdout
+		level WARN
+	}
+}
