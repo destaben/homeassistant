@@ -13,7 +13,7 @@ template:
   - sensor:
       # ---- Measured: the Bluetti EL30V2 power station (ONT, router, Wi-Fi access point and purifier hang off it)
       # Its Bluetooth readings carry impossible spikes. Output above 100 W cannot be the network and purifier, so
-      # the last good value is kept.
+      # the last good value is kept; plugging anything else into the station would be undercounted.
       - name: "Potencia Bluetti salida"
         unique_id: power_bluetti_output
         device_class: power
@@ -23,18 +23,23 @@ template:
           {% set o = states('sensor.el30v2000000000000_ac_output_power') | float(-1) %}
           {{ o if 0 <= o < 100 else (this.state | float(12)) }}
       # Wall input. While the battery is full (99-100 %) input cannot exceed output by more than 40 W, so larger
-      # values are spikes and are replaced by output plus the station's typical own loss (12 W). During a power
-      # cut the input is a valid 0.
+      # values are spikes and are replaced by output plus the station's typical own loss (12 W); so is any input of
+      # 400 W or more (a faster recharge than that is undercounted). An unavailable input keeps the last value. An
+      # unknown charge level counts as "not full", so a recharge is not taken for a spike. During a power cut the
+      # input is a valid 0 (Home Assistant itself is usually down then).
       - name: "Potencia Bluetti entrada"
         unique_id: power_bluetti_input
         device_class: power
         state_class: measurement
         unit_of_measurement: W
         state: >-
-          {% set i = states('sensor.el30v2000000000000_ac_input_power') | float(-1) %}
+          {% set raw = states('sensor.el30v2000000000000_ac_input_power') %}
           {% set o = states('sensor.potencia_bluetti_salida') | float(12) %}
-          {% set soc = states('sensor.el30v2000000000000_battery_soc') | float(100) %}
+          {% set soc = states('sensor.el30v2000000000000_battery_soc') | float(0) %}
+          {% if not raw | is_number %}{{ this.state | float(o + 12) }}
+          {% else %}{% set i = raw | float %}
           {{ i if 0 <= i < 400 and (i <= o + 40 or soc < 99) else (o + 12) | round(1) }}
+          {% endif %}
 
       # ---- On the Bluetti: purifier (estimated from its mode) and the network (measured output minus purifier)
       - name: "Potencia estimada purificador"
