@@ -49,6 +49,10 @@ in this public repository.
    docker logs ha-proxy 2>&1 | grep -i -E 'certificate obtained|error'
    ```
 
+   The first certificate takes about two minutes. Caddy's own DNS propagation check is off in the `Caddyfile`
+   (`propagation_timeout -1`, a fixed 60 s delay instead): the router sends every LAN DNS query to its AdGuard, which
+   caches the challenge record's absence, so the check timed out ("timed out waiting for record to fully propagate").
+
 5. **Home Assistant**: Settings → System → Network → *Home Assistant URL*: set the **local** URL to `https://<name>`.
    Leave the Internet URL alone unless nothing uses it: the name only works on the LAN or WARP, and links built from
    the Internet URL (notification pictures, links sent out) would stop opening elsewhere.

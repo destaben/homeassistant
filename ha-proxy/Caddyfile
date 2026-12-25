@@ -13,7 +13,11 @@
 {$HA_PROXY_DOMAIN}:443 {
 	tls {
 		dns cloudflare {env.CF_API_TOKEN}
-		resolvers 1.1.1.1 9.9.9.9
+		# The router sends every LAN DNS query to its AdGuard, which caches the challenge record's absence, so Caddy's
+		# own propagation check never sees it: skip that check and give the record a minute before Let's Encrypt
+		# (which checks from outside) is told to look.
+		propagation_timeout -1
+		propagation_delay 60s
 	}
 	encode zstd gzip
 	# Home Assistant listens on the host network; the frontend's WebSocket goes through as well
