@@ -1,6 +1,6 @@
 # Host, network and container health from Prometheus (docs/monitoring.md).
 #
-# One request a minute reads the `ha:*` recording rules and the firing alerts (homelab-infra,
+# One request a minute reads the `ha:*` recording rules and the alerts (homelab-infra,
 # monitoring/recording.yml and alerts.yml). Every sensor picks its series from that answer; a missing series (the
 # printer Pi is often off) makes the sensor unavailable, never 0. The hosts are Prometheus jobs: `homeasistant` is
 # bmax (sic), `inmortalwrt` the router and `ender3v3se_node_exporter` the printer Pi.
@@ -25,7 +25,7 @@ recorder:
 rest:
   - resource: http://127.0.0.1:9090/api/v1/query
     params:
-      query: '{__name__=~"ha:.+"} or ALERTS{alertstate="firing"}'
+      query: '{__name__=~"ha:.+"} or ALERTS'
     scan_interval: 60
     timeout: 10
     sensor:
@@ -38,12 +38,6 @@ rest:
         json_attributes_path: "$.data"
         json_attributes:
           - result
-      # Firing alerts except the info ones, as "name|target,..." or "ninguna"; drives monitoring.alert.
-      - name: "Monitor alertas"
-        unique_id: monitoring_alerts
-        icon: mdi:alert-circle-outline
-        availability: "{{ value_json is mapping and value_json.status | default('') == 'success' }}"
-        value_template: "{% from 'monitoring.jinja' import alert_keys %}{{ alert_keys(value_json) }}"
       # ---- bmax
       - name: "Monitor bmax CPU"
         unique_id: monitoring_bmax_cpu
@@ -191,20 +185,42 @@ rest:
         availability: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:up', 'ender3v3se_node_exporter', decimals=0) != '' }}"
         value_template: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:up', 'ender3v3se_node_exporter', decimals=0) | int == 1 }}"
 
+template:
+  # Number of active alerts (info ones excluded), with their keys in `activas`; drives monitoring.alert. It keeps its
+  # last list while Prometheus does not answer and across restarts, so a gap neither repeats nor clears an alert.
+  - triggers:
+      - trigger: state
+        entity_id: sensor.monitor_datos
+    conditions:
+      - condition: template
+        value_template: "{{ state_attr('sensor.monitor_datos', 'result') is not none }}"
+    sensor:
+      - name: "Monitor alertas"
+        unique_id: monitoring_alerts
+        icon: mdi:alert-circle-outline
+        state: >-
+          {% from 'monitoring.jinja' import active_alerts %}
+          {{ active_alerts(state_attr('sensor.monitor_datos', 'result'), this.attributes.activas | default([]))
+             | from_json | count }}
+        attributes:
+          activas: >-
+            {% from 'monitoring.jinja' import active_alerts %}
+            {{ active_alerts(state_attr('sensor.monitor_datos', 'result'), this.attributes.activas | default([]))
+               | from_json }}
+
 automation:
-  # A push when an alert starts and when it clears, to the owner's iPhone with the normal sound. Alerts already
-  # firing when the data comes back (after a restart) are notified again; nothing is reported as cleared then.
+  # A push when an alert starts and when it clears, to the owner's iPhone with the normal sound.
   - id: monitoring_alert
     alias: monitoring.alert
     description: Notifies Prometheus alerts when they start and clear, and when Prometheus stops answering.
     triggers:
       - trigger: state
         entity_id: sensor.monitor_alertas
-        not_to: [unavailable, unknown]
+        attribute: activas
         id: alerts
       # Longer than the daily 04:00 reboot of the host.
       - trigger: state
-        entity_id: sensor.monitor_alertas
+        entity_id: sensor.monitor_datos
         to: unavailable
         for: "00:10:00"
         id: no_data
@@ -219,7 +235,7 @@ automation:
               - condition: trigger
                 id: no_data
               - condition: state
-                entity_id: sensor.monitor_alertas
+                entity_id: sensor.monitor_datos
                 state: [unavailable, unknown]
             sequence:
               - action: notify.mobile_app_david_iphone
@@ -233,11 +249,9 @@ automation:
                 id: alerts
             sequence:
               - variables:
-                  none_states: [ninguna, unavailable, unknown]
-                  before: >-
-                    {{ [] if trigger.from_state is none or trigger.from_state.state in none_states
-                       else trigger.from_state.state.split(',') }}
-                  after: "{{ [] if trigger.to_state.state in none_states else trigger.to_state.state.split(',') }}"
+                  # Without a previous list (first start, or the list restored at boot) there is nothing to compare.
+                  after: "{{ trigger.to_state.attributes.activas | default([], true) if trigger.to_state else [] }}"
+                  before: "{{ trigger.from_state.attributes.activas | default(after) if trigger.from_state else after }}"
                   started: "{{ after | reject('in', before) | list }}"
                   cleared: "{{ before | reject('in', after) | list }}"
               - if: "{{ started | count > 0 }}"

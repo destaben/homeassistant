@@ -15,15 +15,14 @@ views:
             icon: mdi:alert-circle-outline
           - type: markdown
             content: >-
-              {% from 'monitoring.jinja' import alert_text %}
+              {% from 'monitoring.jinja' import alert_key, alert_text %}
               {%- set data = state_attr('sensor.monitor_datos', 'result') %}
               {%- if data is none %}❌ **Prometheus no responde**
               {%- else %}
               {%- set ns = namespace(lines=[]) %}
-              {%- for r in data if r.metric['__name__'] | default('') == 'ALERTS' %}
+              {%- for r in data if r.metric['__name__'] | default('') == 'ALERTS' and r.metric.alertstate == 'firing' %}
               {%- set mark = 'ℹ️' if r.metric.severity | default('') == 'info' else '⚠️' %}
-              {%- set target = r.metric.name | default(r.metric.job | default('')) %}
-              {%- set ns.lines = ns.lines + ['- ' ~ mark ~ ' ' ~ alert_text(r.metric.alertname ~ '|' ~ target)] %}
+              {%- set ns.lines = ns.lines + ['- ' ~ mark ~ ' ' ~ alert_text(alert_key(r.metric))] %}
               {%- endfor %}
               {{ ns.lines | unique | join('\n') if ns.lines else '✅ Todo en orden' }}
               {%- endif %}

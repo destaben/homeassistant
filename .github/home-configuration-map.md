@@ -251,8 +251,9 @@ Source: [`ha/configuration.yaml`](../ha/configuration.yaml),
 
 ## Dashboard Workflows
 
-The only dashboard, «Casa» (3D floor plan, the default dashboard), is generated
-and released from homelab-infra (`floorplan/`), not from this repository. The
+«Casa» (3D floor plan, the default dashboard) is generated and released from
+homelab-infra (`floorplan/`), not from this repository. «Monitoring» is the YAML
+dashboard [`ha/dashboards/monitoring.yaml`](../ha/dashboards/monitoring.yaml). The
 former YAML dashboard «Principal» (`ha/ui-lovelace.yaml`) was removed on
 2026-12-22 and remains in the Git history.
 

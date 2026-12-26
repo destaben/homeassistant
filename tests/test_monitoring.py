@@ -15,10 +15,10 @@ DASHBOARD = HA / "dashboards" / "monitoring.yaml"
 
 
 def package_entities(text: str) -> set[str]:
-    rest = text.partition("\nrest:\n")[2].partition("\nautomation:\n")[0]
+    rest, _, template = text.partition("\nrest:\n")[2].partition("\nautomation:\n")[0].partition("\ntemplate:\n")
     sensors, _, binary = rest.partition("\n    binary_sensor:\n")
     names = lambda block: re.findall(r'^      - name: "([^"]+)"', block, re.MULTILINE)
-    return {f"sensor.{slug(n)}" for n in names(sensors)} | {f"binary_sensor.{slug(n)}" for n in names(binary)}
+    return {f"sensor.{slug(n)}" for n in names(sensors) + names(template)} | {f"binary_sensor.{slug(n)}" for n in names(binary)}
 
 
 class MonitoringTest(unittest.TestCase):
@@ -40,7 +40,7 @@ class MonitoringTest(unittest.TestCase):
         self.assertEqual(self.references(self.package) - self.entities, set())
 
     def test_every_sensor_can_become_unavailable(self):
-        rest = self.package.partition("\nrest:\n")[2].partition("\nautomation:\n")[0]
+        rest = self.package.partition("\nrest:\n")[2].partition("\ntemplate:\n")[0]
         for block in re.split(r"\n      - name: ", rest)[1:]:
             with self.subTest(block.splitlines()[0]):
                 self.assertIn("\n        availability: ", block)
