@@ -21,7 +21,7 @@ Prometheus (homelab-infra)                       Home Assistant (this repository
 
 - A series missing from the answer makes its sensor unavailable, never 0. The printer Pi is often off, so its sensors
   are often unavailable while `binary_sensor.monitor_pi` is off.
-- `sensor.monitor_datos` holds the whole answer in its `result` attribute for the two lists on the dashboard. It is
+- `sensor.monitor_datos` holds the list of series of the answer in its `result` attribute for the two lists on the dashboard. It is
   excluded from the recorder.
 - History: 7 days of detail (recorder) and hourly statistics after that. Prometheus keeps 30 days at
   `http://<bmax>:9090`.
@@ -37,6 +37,7 @@ Prometheus (homelab-infra)                       Home Assistant (this repository
   neither firing nor pending and its target has been scraped steadily for 2 minutes (`ha:up_settled`). Switching the
   Pi off with an alert active therefore sends no "Resuelto"; it is sent once the Pi is back and really fine.
 - Each container and each mount point is its own alert.
+- On the very first start there is no earlier list, so alerts already active then only show on the dashboard.
 - With the internet down the push cannot leave the house, so `WanSessionDown` is normally seen only on the
   dashboard. With bmax or Home Assistant down there are no notifications at all.
 

@@ -45,7 +45,3 @@ class MonitoringTest(unittest.TestCase):
             with self.subTest(block.splitlines()[0]):
                 self.assertIn("\n        availability: ", block)
                 self.assertIn("\n        unique_id: ", block)
-
-
-if __name__ == "__main__":
-    unittest.main()

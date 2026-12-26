@@ -34,7 +34,7 @@
       {%- endif -%}
     {%- endif -%}
   {%- endfor -%}
-  {%- for k in before if k in ns.pending or k.split('|')[1] not in ns.settled -%}
+  {%- for k in before if k in ns.pending or k.split('|')[1] not in ns.settled + [''] -%}
     {%- set ns.firing = ns.firing + [k] -%}
   {%- endfor -%}
   {{ ns.firing | unique | sort | list | to_json }}

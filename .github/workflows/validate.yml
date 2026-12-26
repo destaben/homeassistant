@@ -6,6 +6,7 @@ on:
   pull_request:
     paths:
       - "ha/**/*.yaml"
+      - "ha/custom_templates/**"
       - "docker-compose.yaml"
       - "mosquitto/config/mosquitto.conf"
       - ".yamllint.yml"
