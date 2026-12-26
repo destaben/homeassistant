@@ -1,0 +1,49 @@
+{#- Helpers for ha/packages/monitoring.yaml and ha/dashboards/monitoring.yaml (docs/monitoring.md). -#}
+
+{#- Value of one `ha:*` series in a Prometheus answer, or nothing when the series is missing (host down). -#}
+{%- macro prom(data, metric, job='', decimals=1) -%}
+  {%- if data is mapping and data.status | default('') == 'success' -%}
+    {%- for r in data.data.result
+        if r.metric['__name__'] | default('') == metric and r.metric.job | default('') == job
+        and r.value[1] | is_number -%}
+      {{ r.value[1] | float | round(decimals) }}
+    {%- endfor -%}
+  {%- endif -%}
+{%- endmacro -%}
+
+{#- Firing alerts as a sorted "name|target,name|target" list, or "ninguna". `severity: info` is left out: it is
+    shown on the dashboard but never notified. States hold 255 characters, so whole keys are dropped beyond that. -#}
+{%- macro alert_keys(data) -%}
+  {%- set ns = namespace(keys=[], out='') -%}
+  {%- for r in data.data.result
+      if r.metric['__name__'] | default('') == 'ALERTS' and r.metric.severity | default('') != 'info' -%}
+    {%- set ns.keys = ns.keys + [r.metric.alertname ~ '|' ~ (r.metric.name | default(r.metric.job | default('')))] -%}
+  {%- endfor -%}
+  {%- for k in ns.keys | unique | sort if ns.out | length + k | length < 250 -%}
+    {%- set ns.out = ns.out ~ (',' if ns.out else '') ~ k -%}
+  {%- endfor -%}
+  {{ ns.out or 'ninguna' }}
+{%- endmacro -%}
+
+{#- Spanish text of a "name|target" key. An alert missing here shows its Prometheus name. The target is added only
+    when the text does not already say what failed. -#}
+{%- macro alert_text(key) -%}
+  {%- set texts = {
+    'DiskFreeLow': 'Queda menos del 10 % de disco',
+    'MemoryAvailableLow': 'Queda menos del 8 % de memoria',
+    'ContainerRestarting': 'El contenedor se reinicia en bucle',
+    'RouterDown': 'El router no responde',
+    'WanSessionDown': 'No hay conexión a internet (sesión PPP caída)',
+    'WanPortFlapping': 'El puerto WAN se conecta y desconecta',
+    'WanPortErrors': 'Errores en el puerto WAN',
+    'TargetDown': 'Prometheus no recibe datos',
+    'PiUnderVoltage': 'La Pi de la impresora ha tenido baja tensión',
+    'PiDown': 'La Pi de la impresora no responde (apagada o colgada)'} -%}
+  {%- set hosts = {'homeasistant': 'bmax', 'inmortalwrt': 'router', 'ender3v3se_node_exporter': 'Pi impresora',
+                   'cadvisor': 'contenedores', 'prometheus': 'Prometheus'} -%}
+  {%- set name = key.split('|')[0] -%}
+  {%- set target = key.split('|')[1] | default('') -%}
+  {%- set needs_target = name not in texts
+     or name in ['DiskFreeLow', 'MemoryAvailableLow', 'ContainerRestarting', 'TargetDown'] -%}
+  {{ texts.get(name, name) }}{{ ' · ' ~ hosts.get(target, target) if target and needs_target else '' }}
+{%- endmacro -%}

@@ -34,6 +34,7 @@ jobs:
           yamllint -c .yamllint.yml \
             ha/configuration.yaml \
             ha/packages/*.yaml \
+            ha/dashboards/*.yaml \
             ha/automations.yaml \
             ha/scripts.yaml \
             ha/scenes.yaml \

@@ -22,7 +22,7 @@ documentation. Update this map only when its tracked sources change.
 [`ha/configuration.yaml`](../ha/configuration.yaml) is the Home Assistant entry
 point. It includes [`ha/automations.yaml`](../ha/automations.yaml) and
 [`ha/scripts.yaml`](../ha/scripts.yaml), loads the packages in [`ha/packages/`](../ha/packages/) (the estimated
-device consumption for the Energy dashboard, see [`docs/energy.md`](../docs/energy.md)), and defines these
+device consumption for the Energy dashboard, see [`docs/energy.md`](../docs/energy.md), and the monitoring sensors), and defines these
 configuration-owned capabilities:
 
 - Ten `input_text` helpers: five keep the recent public Meshtastic
@@ -32,6 +32,10 @@ configuration-owned capabilities:
 - Estimated device consumption ([`ha/packages/energy_estimates.yaml`](../ha/packages/energy_estimates.yaml)): a
   power template (`sensor.potencia_*`, W) and an integration sensor (`sensor.energia_*`, kWh) per unmetered device,
   plus the filtered Bluetti input and output; the kWh sensors are the Energy dashboard's estimated devices.
+- Monitoring ([`ha/packages/monitoring.yaml`](../ha/packages/monitoring.yaml), see
+  [`docs/monitoring.md`](../docs/monitoring.md)): `sensor.monitor_*` and `binary_sensor.monitor_*` read from
+  Prometheus with one `rest` query, the `monitoring.alert` automation, and the YAML dashboard
+  [`ha/dashboards/monitoring.yaml`](../ha/dashboards/monitoring.yaml) (`/monitoring-casa`).
 - One light group, `Luz pasillo` (`light.luz_pasillo`), controls the whole
   hallway: six Zigbee2MQTT-discovered bulbs and the `GU10 pasillo` Bluetooth
   bulb. It is on when any member is on.

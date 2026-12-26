@@ -21,8 +21,8 @@ nginx and Cloudflared are not defined in the tracked Compose file. Check the cur
 ## Repository Guide
 
 - [ha/configuration.yaml](ha/configuration.yaml) is the Home Assistant entry point and includes automations and scripts.
-- [ha/packages/](ha/packages/) holds self-contained feature files loaded as Home Assistant packages; today the estimated device consumption for the Energy dashboard ([docs/energy.md](docs/energy.md)).
-- [ha/automations.yaml](ha/automations.yaml) and [ha/scripts.yaml](ha/scripts.yaml) hold automation and script configuration. The dashboard («Casa») is not in this repository: it is generated and released from homelab-infra (`floorplan/`).
+- [ha/packages/](ha/packages/) holds self-contained feature files loaded as Home Assistant packages; today the estimated device consumption for the Energy dashboard ([docs/energy.md](docs/energy.md)) and the monitoring sensors, alerts and dashboard ([docs/monitoring.md](docs/monitoring.md)).
+- [ha/automations.yaml](ha/automations.yaml) and [ha/scripts.yaml](ha/scripts.yaml) hold automation and script configuration. The «Casa» dashboard is not in this repository: it is generated and released from homelab-infra (`floorplan/`).
 - [ha/secrets.yaml.example](ha/secrets.yaml.example) contains secret-key names and placeholder values. Supply credentials locally, reference them with `!secret`, and never commit real values.
 - [mosquitto/config/mosquitto.conf](mosquitto/config/mosquitto.conf) configures the broker to require a password file at `/etc/mosquitto/passwd`; Compose maps `mosquitto/certs/` to that container path.
 - [AGENTS.md](AGENTS.md) defines shared AI operating rules. Copilot context and repository agents/instructions are under `.github/`.
@@ -35,7 +35,7 @@ The Zigbee2MQTT data directory and live Home Assistant state are deployment data
 
 ## Dashboards
 
-The only dashboard is «Casa», the 3D floor-plan dashboard generated and released from homelab-infra (`floorplan/`); it is the default dashboard. The former YAML dashboard «Principal» (`ha/ui-lovelace.yaml` and the `lovelace:` block of `ha/configuration.yaml`) was removed on 2026-12-22; to bring it back, restore both from the Git history and restart Home Assistant. The default dashboard is a live setting (Settings → Dashboards), set to «Casa» when «Principal» was removed; set it again on any rebuild.
+«Casa», the 3D floor-plan dashboard generated and released from homelab-infra (`floorplan/`), is the default dashboard. «Monitoring» ([ha/dashboards/monitoring.yaml](ha/dashboards/monitoring.yaml), administrators only) is a YAML dashboard of this repository; see [docs/monitoring.md](docs/monitoring.md). The former YAML dashboard «Principal» (`ha/ui-lovelace.yaml` and the `lovelace:` block of `ha/configuration.yaml`) was removed on 2026-12-22; to bring it back, restore both from the Git history and restart Home Assistant. The default dashboard is a live setting (Settings → Dashboards), set to «Casa» when «Principal» was removed; set it again on any rebuild.
 
 Browser Mod is installed locally as a custom integration in `ha/custom_components/browser_mod/`, which is intentionally ignored by Git. Its camera popups were used only by «Principal», so no dashboard uses it now; it stays installed. Every custom integration and dashboard plugin, with its source and pinned version, is listed in [docs/custom-integrations.md](docs/custom-integrations.md). After installing or updating it, restart Home Assistant, add **Browser Mod** in **Settings → Devices & Services**, restart once more, and register the browser in its Browser Mod panel before testing camera popups. This runtime setup is not established by the tracked YAML alone.
 
@@ -54,7 +54,7 @@ On this host, run Docker commands as a user in the `docker` group with `docker c
 ```bash
 pip install yamllint
 yamllint -c .yamllint.yml \
-  ha/configuration.yaml ha/packages/*.yaml ha/automations.yaml ha/scripts.yaml \
+  ha/configuration.yaml ha/packages/*.yaml ha/dashboards/*.yaml ha/automations.yaml ha/scripts.yaml \
   ha/scenes.yaml ha/secrets.yaml.example \
   docker-compose.yaml .yamllint.yml .github/workflows/*.yml .github/ISSUE_TEMPLATE/*.yml
 python -m unittest discover -s tests -t .
@@ -82,7 +82,7 @@ cd /opt/homeassistant
 mkdir -m 700 ha/faceid_tmp  # cat detector scratch folder; allowlist_external_dirs requires it
 pip install yamllint
 yamllint -c .yamllint.yml \
-  ha/configuration.yaml ha/packages/*.yaml ha/automations.yaml ha/scripts.yaml \
+  ha/configuration.yaml ha/packages/*.yaml ha/dashboards/*.yaml ha/automations.yaml ha/scripts.yaml \
   ha/scenes.yaml ha/secrets.yaml.example \
   docker-compose.yaml .yamllint.yml .github/workflows/*.yml .github/ISSUE_TEMPLATE/*.yml
 docker compose config --quiet
@@ -114,6 +114,7 @@ be restored.
 - See [Urgent alerts](docs/urgent-alerts.md) for the alerts that ring both phones at any hour (critical on iOS, alarm stream on Android).
 - See [HTTPS proxy](docs/https-proxy.md) for `ha-proxy` (Caddy, LAN only), which camera two-way audio needs, and its setup (Cloudflare DNS token, DNS record, URLs on the phones).
 - See [ICP re-arm](docs/icp-rearm.md) for re-arming the ICP after a trip. It runs on the router (manual, from Telegram); nothing in this repository's Home Assistant configuration takes part.
+- See [Monitoring dashboard](docs/monitoring.md) for the host, network and container health, its alerts and how to extend it.
 - See [Energy dashboard](docs/energy.md) for the energy integration, its sources and the billing rules behind the grid cost.
 
 For current incidents, priorities, and feature requests, consult the [GitHub Issues](https://github.com/destaben/homeassistant/issues) page directly.
