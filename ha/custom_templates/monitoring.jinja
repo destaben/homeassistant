@@ -1,0 +1,65 @@
+{#- Helpers for ha/packages/monitoring.yaml and ha/dashboards/monitoring.yaml (docs/monitoring.md). -#}
+
+{#- Value of one `ha:*` series in a Prometheus answer, or nothing when the series is missing (host down). -#}
+{%- macro prom(data, metric, job='', decimals=1) -%}
+  {%- if data is mapping and data.status | default('') == 'success' -%}
+    {%- for r in data.data.result
+        if r.metric['__name__'] | default('') == metric and r.metric.job | default('') == job
+        and r.value[1] | is_number -%}
+      {{ r.value[1] | float | round(decimals) }}
+    {%- endfor -%}
+  {%- endif -%}
+{%- endmacro -%}
+
+{#- Identity of an alert: "name|job|container or mount point". -#}
+{%- macro alert_key(metric) -%}
+  {{ metric.alertname }}|{{ metric.job | default('') }}|{{ metric.name | default(metric.mountpoint | default('')) }}
+{%- endmacro -%}
+
+{#- Active alerts as a JSON list of keys, from the `result` list of a Prometheus answer and the previous list.
+    An alert that is no longer firing stays active while it is pending again or while its job has not been scraped
+    steadily (`ha:up_settled`): the host was switched off or Prometheus restarted, so nothing says it was fixed.
+    `severity: info` is left out: it is shown on the dashboard but never notified. -#}
+{%- macro active_alerts(result, before) -%}
+  {%- set ns = namespace(firing=[], pending=[], settled=[]) -%}
+  {%- for r in result -%}
+    {%- set m = r.metric -%}
+    {%- if m['__name__'] | default('') == 'ha:up_settled' -%}
+      {%- set ns.settled = ns.settled + [m.job] -%}
+    {%- elif m['__name__'] | default('') == 'ALERTS' and m.severity | default('') != 'info' -%}
+      {%- if m.alertstate == 'firing' -%}
+        {%- set ns.firing = ns.firing + [alert_key(m)] -%}
+      {%- else -%}
+        {%- set ns.pending = ns.pending + [alert_key(m)] -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- for k in before if k in ns.pending or k.split('|')[1] not in ns.settled + [''] -%}
+    {%- set ns.firing = ns.firing + [k] -%}
+  {%- endfor -%}
+  {{ ns.firing | unique | sort | list | to_json }}
+{%- endmacro -%}
+
+{#- Spanish text of an alert key. An alert missing here shows its Prometheus name. The host and the container or
+    mount point are added only when the text does not already say what failed. -#}
+{%- macro alert_text(key) -%}
+  {%- set texts = {
+    'DiskFreeLow': 'Queda menos del 10 % de disco',
+    'MemoryAvailableLow': 'Queda menos del 8 % de memoria',
+    'ContainerRestarting': 'El contenedor se reinicia en bucle',
+    'RouterDown': 'El router no responde',
+    'WanSessionDown': 'No hay conexión a internet (sesión PPP caída)',
+    'WanPortFlapping': 'El puerto WAN se conecta y desconecta',
+    'WanPortErrors': 'Errores en el puerto WAN',
+    'TargetDown': 'Prometheus no recibe datos',
+    'PiUnderVoltage': 'La Pi de la impresora ha tenido baja tensión',
+    'PiDown': 'La Pi de la impresora no responde (apagada o colgada)'} -%}
+  {%- set hosts = {'homeasistant': 'bmax', 'inmortalwrt': 'router', 'ender3v3se_node_exporter': 'Pi impresora',
+                   'cadvisor': 'contenedores', 'prometheus': 'Prometheus'} -%}
+  {%- set name, job, detail = key.split('|') -%}
+  {%- set host = '' if name == 'ContainerRestarting' else hosts.get(job, job) -%}
+  {%- set target = (host ~ ' ' ~ (detail if detail != '/' else '')) | trim -%}
+  {%- set needs_target = name not in texts
+     or name in ['DiskFreeLow', 'MemoryAvailableLow', 'ContainerRestarting', 'TargetDown'] -%}
+  {{ texts.get(name, name) }}{{ ' · ' ~ target if target and needs_target else '' }}
+{%- endmacro -%}

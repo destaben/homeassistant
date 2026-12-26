@@ -1,0 +1,278 @@
+# Host, network and container health from Prometheus (docs/monitoring.md).
+#
+# One request a minute reads the `ha:*` recording rules and the alerts (homelab-infra,
+# monitoring/recording.yml and alerts.yml). Every sensor picks its series from that answer; a missing series (the
+# printer Pi is often off) makes the sensor unavailable, never 0. The hosts are Prometheus jobs: `homeasistant` is
+# bmax (sic), `inmortalwrt` the router and `ender3v3se_node_exporter` the printer Pi.
+# The dashboard is ha/dashboards/monitoring.yaml and the macros are in ha/custom_templates/monitoring.jinja.
+
+lovelace:
+  dashboards:
+    monitoring-casa:
+      mode: yaml
+      filename: dashboards/monitoring.yaml
+      title: Monitoring
+      icon: mdi:server-network
+      show_in_sidebar: true
+      require_admin: true
+
+recorder:
+  exclude:
+    entities:
+      # The whole Prometheus answer as an attribute, new every minute.
+      - sensor.monitor_datos
+
+rest:
+  - resource: http://127.0.0.1:9090/api/v1/query
+    params:
+      query: '{__name__=~"ha:.+"} or ALERTS'
+    scan_interval: 60
+    timeout: 10
+    sensor:
+      # Read by the dashboard for the alert and container lists. Not recorded.
+      - name: "Monitor datos"
+        unique_id: monitoring_raw
+        icon: mdi:database-arrow-down
+        availability: "{{ value_json is mapping and value_json.status | default('') == 'success' }}"
+        value_template: "{{ value_json.data.result | count }}"
+        json_attributes_path: "$.data"
+        json_attributes:
+          - result
+      # ---- bmax
+      - name: "Monitor bmax CPU"
+        unique_id: monitoring_bmax_cpu
+        icon: mdi:cpu-64-bit
+        state_class: measurement
+        unit_of_measurement: "%"
+        availability: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:cpu_percent', 'homeasistant') != '' }}"
+        value_template: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:cpu_percent', 'homeasistant') }}"
+      - name: "Monitor bmax memoria"
+        unique_id: monitoring_bmax_memory
+        icon: mdi:memory
+        state_class: measurement
+        unit_of_measurement: "%"
+        availability: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:memory_percent', 'homeasistant') != '' }}"
+        value_template: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:memory_percent', 'homeasistant') }}"
+      - name: "Monitor bmax disco"
+        unique_id: monitoring_bmax_disk
+        icon: mdi:harddisk
+        state_class: measurement
+        unit_of_measurement: "%"
+        availability: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:disk_percent', 'homeasistant') != '' }}"
+        value_template: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:disk_percent', 'homeasistant') }}"
+      - name: "Monitor bmax disco libre"
+        unique_id: monitoring_bmax_disk_free
+        device_class: data_size
+        state_class: measurement
+        unit_of_measurement: "GB"
+        availability: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:disk_free_gb', 'homeasistant') != '' }}"
+        value_template: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:disk_free_gb', 'homeasistant') }}"
+      - name: "Monitor bmax temperatura"
+        unique_id: monitoring_bmax_temperature
+        device_class: temperature
+        state_class: measurement
+        unit_of_measurement: "°C"
+        availability: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:temperature_celsius', 'homeasistant') != '' }}"
+        value_template: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:temperature_celsius', 'homeasistant') }}"
+      - name: "Monitor bmax encendido desde"
+        unique_id: monitoring_bmax_boot
+        device_class: timestamp
+        availability: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:boot_time_seconds', 'homeasistant', decimals=0) != '' }}"
+        value_template: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:boot_time_seconds', 'homeasistant', decimals=0) | float | as_datetime }}"
+      # ---- router
+      - name: "Monitor router CPU"
+        unique_id: monitoring_router_cpu
+        icon: mdi:cpu-64-bit
+        state_class: measurement
+        unit_of_measurement: "%"
+        availability: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:cpu_percent', 'inmortalwrt') != '' }}"
+        value_template: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:cpu_percent', 'inmortalwrt') }}"
+      - name: "Monitor router memoria"
+        unique_id: monitoring_router_memory
+        icon: mdi:memory
+        state_class: measurement
+        unit_of_measurement: "%"
+        availability: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:memory_percent', 'inmortalwrt') != '' }}"
+        value_template: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:memory_percent', 'inmortalwrt') }}"
+      - name: "Monitor router temperatura"
+        unique_id: monitoring_router_temperature
+        device_class: temperature
+        state_class: measurement
+        unit_of_measurement: "°C"
+        availability: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:temperature_celsius', 'inmortalwrt') != '' }}"
+        value_template: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:temperature_celsius', 'inmortalwrt') }}"
+      - name: "Monitor router encendido desde"
+        unique_id: monitoring_router_boot
+        device_class: timestamp
+        availability: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:boot_time_seconds', 'inmortalwrt', decimals=0) != '' }}"
+        value_template: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:boot_time_seconds', 'inmortalwrt', decimals=0) | float | as_datetime }}"
+      # ---- Pi
+      - name: "Monitor Pi CPU"
+        unique_id: monitoring_pi_cpu
+        icon: mdi:cpu-64-bit
+        state_class: measurement
+        unit_of_measurement: "%"
+        availability: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:cpu_percent', 'ender3v3se_node_exporter') != '' }}"
+        value_template: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:cpu_percent', 'ender3v3se_node_exporter') }}"
+      - name: "Monitor Pi memoria"
+        unique_id: monitoring_pi_memory
+        icon: mdi:memory
+        state_class: measurement
+        unit_of_measurement: "%"
+        availability: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:memory_percent', 'ender3v3se_node_exporter') != '' }}"
+        value_template: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:memory_percent', 'ender3v3se_node_exporter') }}"
+      - name: "Monitor Pi disco"
+        unique_id: monitoring_pi_disk
+        icon: mdi:harddisk
+        state_class: measurement
+        unit_of_measurement: "%"
+        availability: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:disk_percent', 'ender3v3se_node_exporter') != '' }}"
+        value_template: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:disk_percent', 'ender3v3se_node_exporter') }}"
+      - name: "Monitor Pi disco libre"
+        unique_id: monitoring_pi_disk_free
+        device_class: data_size
+        state_class: measurement
+        unit_of_measurement: "GB"
+        availability: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:disk_free_gb', 'ender3v3se_node_exporter') != '' }}"
+        value_template: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:disk_free_gb', 'ender3v3se_node_exporter') }}"
+      - name: "Monitor Pi temperatura"
+        unique_id: monitoring_pi_temperature
+        device_class: temperature
+        state_class: measurement
+        unit_of_measurement: "°C"
+        availability: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:temperature_celsius', 'ender3v3se_node_exporter') != '' }}"
+        value_template: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:temperature_celsius', 'ender3v3se_node_exporter') }}"
+      - name: "Monitor Pi encendido desde"
+        unique_id: monitoring_pi_boot
+        device_class: timestamp
+        availability: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:boot_time_seconds', 'ender3v3se_node_exporter', decimals=0) != '' }}"
+        value_template: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:boot_time_seconds', 'ender3v3se_node_exporter', decimals=0) | float | as_datetime }}"
+      # ---- Internet and containers
+      - name: "Monitor WAN bajada"
+        unique_id: monitoring_wan_rx
+        device_class: data_rate
+        state_class: measurement
+        unit_of_measurement: "Mbit/s"
+        availability: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:wan_rx_mbps', decimals=2) != '' }}"
+        value_template: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:wan_rx_mbps', decimals=2) }}"
+      - name: "Monitor WAN subida"
+        unique_id: monitoring_wan_tx
+        device_class: data_rate
+        state_class: measurement
+        unit_of_measurement: "Mbit/s"
+        availability: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:wan_tx_mbps', decimals=2) != '' }}"
+        value_template: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:wan_tx_mbps', decimals=2) }}"
+      - name: "Monitor contenedores"
+        unique_id: monitoring_containers
+        icon: mdi:docker
+        state_class: measurement
+        availability: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:containers_running', decimals=0) != '' }}"
+        value_template: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:containers_running', decimals=0) | int }}"
+    binary_sensor:
+      - name: "Monitor WAN"
+        unique_id: monitoring_wan
+        device_class: connectivity
+        availability: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:wan_session', decimals=0) != '' }}"
+        value_template: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:wan_session', decimals=0) | int == 1 }}"
+      - name: "Monitor router"
+        unique_id: monitoring_router_up
+        device_class: connectivity
+        availability: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:up', 'inmortalwrt', decimals=0) != '' }}"
+        value_template: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:up', 'inmortalwrt', decimals=0) | int == 1 }}"
+      - name: "Monitor Pi"
+        unique_id: monitoring_pi_up
+        device_class: connectivity
+        availability: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:up', 'ender3v3se_node_exporter', decimals=0) != '' }}"
+        value_template: "{% from 'monitoring.jinja' import prom %}{{ prom(value_json, 'ha:up', 'ender3v3se_node_exporter', decimals=0) | int == 1 }}"
+
+template:
+  # Number of active alerts (info ones excluded), with their keys in `activas`; drives monitoring.alert. It keeps its
+  # last list while Prometheus does not answer and across restarts, so a gap neither repeats nor clears an alert.
+  - triggers:
+      - trigger: state
+        entity_id: sensor.monitor_datos
+    conditions:
+      - condition: template
+        value_template: "{{ state_attr('sensor.monitor_datos', 'result') is not none }}"
+    sensor:
+      - name: "Monitor alertas"
+        unique_id: monitoring_alerts
+        icon: mdi:alert-circle-outline
+        state: >-
+          {% from 'monitoring.jinja' import active_alerts %}
+          {{ active_alerts(state_attr('sensor.monitor_datos', 'result'), this.attributes.activas | default([]))
+             | from_json | count }}
+        attributes:
+          activas: >-
+            {% from 'monitoring.jinja' import active_alerts %}
+            {{ active_alerts(state_attr('sensor.monitor_datos', 'result'), this.attributes.activas | default([]))
+               | from_json }}
+
+automation:
+  # A push when an alert starts and when it clears, to the owner's iPhone with the normal sound.
+  - id: monitoring_alert
+    alias: monitoring.alert
+    description: Notifies Prometheus alerts when they start and clear, and when Prometheus stops answering.
+    triggers:
+      - trigger: state
+        entity_id: sensor.monitor_alertas
+        attribute: activas
+        id: alerts
+      # Longer than the daily 04:00 reboot of the host.
+      - trigger: state
+        entity_id: sensor.monitor_datos
+        to: unavailable
+        for: "00:10:00"
+        id: no_data
+      # Prometheus may never come back after a reboot, which the trigger above cannot see.
+      - trigger: time
+        at: "09:00:00"
+        id: no_data
+    conditions: []
+    actions:
+      - choose:
+          - conditions:
+              - condition: trigger
+                id: no_data
+              - condition: state
+                entity_id: sensor.monitor_datos
+                state: [unavailable, unknown]
+            sequence:
+              - action: notify.mobile_app_david_iphone
+                data:
+                  title: Monitorización sin datos
+                  message: Prometheus no responde. Hasta que vuelva no hay avisos de bmax, router ni contenedores.
+                  data:
+                    url: /monitoring-casa
+          - conditions:
+              - condition: trigger
+                id: alerts
+            sequence:
+              - variables:
+                  # Without a previous list (first start, or the list restored at boot) there is nothing to compare.
+                  after: "{{ trigger.to_state.attributes.activas | default([], true) if trigger.to_state else [] }}"
+                  before: "{{ trigger.from_state.attributes.activas | default(after) if trigger.from_state else after }}"
+                  started: "{{ after | reject('in', before) | list }}"
+                  cleared: "{{ before | reject('in', after) | list }}"
+              - if: "{{ started | count > 0 }}"
+                then:
+                  - action: notify.mobile_app_david_iphone
+                    data:
+                      title: "⚠️ Monitorización"
+                      message: >-
+                        {% from 'monitoring.jinja' import alert_text %}
+                        {%- for k in started %}{{ alert_text(k) }}{{ '\n' if not loop.last }}{% endfor %}
+                      data:
+                        url: /monitoring-casa
+              - if: "{{ cleared | count > 0 }}"
+                then:
+                  - action: notify.mobile_app_david_iphone
+                    data:
+                      title: "✅ Resuelto"
+                      message: >-
+                        {% from 'monitoring.jinja' import alert_text %}
+                        {%- for k in cleared %}{{ alert_text(k) }}{{ '\n' if not loop.last }}{% endfor %}
+                      data:
+                        url: /monitoring-casa
+    mode: queued
+    max: 10

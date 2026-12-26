@@ -1,0 +1,220 @@
+# "Monitoring" dashboard (docs/monitoring.md): sensors from ha/packages/monitoring.yaml, core cards only.
+# After editing: open it, three dots menu, Refresh.
+title: Monitoring
+views:
+  - title: Monitoring
+    path: resumen
+    icon: mdi:server-network
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Alertas
+            icon: mdi:alert-circle-outline
+          - type: markdown
+            content: >-
+              {% from 'monitoring.jinja' import alert_key, alert_text %}
+              {%- set data = state_attr('sensor.monitor_datos', 'result') %}
+              {%- if data is none %}❌ **Prometheus no responde**
+              {%- else %}
+              {%- set ns = namespace(lines=[]) %}
+              {%- for r in data if r.metric['__name__'] | default('') == 'ALERTS' and r.metric.alertstate == 'firing' %}
+              {%- set mark = 'ℹ️' if r.metric.severity | default('') == 'info' else '⚠️' %}
+              {%- set ns.lines = ns.lines + ['- ' ~ mark ~ ' ' ~ alert_text(alert_key(r.metric))] %}
+              {%- endfor %}
+              {{ ns.lines | unique | join('\n') if ns.lines else '✅ Todo en orden' }}
+              {%- endif %}
+          - type: heading
+            heading: Internet
+            icon: mdi:web
+          - type: tile
+            entity: binary_sensor.monitor_wan
+            name: Conexión
+            grid_options: {columns: 12}
+          - type: tile
+            entity: sensor.monitor_wan_bajada
+            name: Bajada
+            icon: mdi:download
+          - type: tile
+            entity: sensor.monitor_wan_subida
+            name: Subida
+            icon: mdi:upload
+          - type: history-graph
+            hours_to_show: 24
+            entities:
+              - entity: sensor.monitor_wan_bajada
+                name: Bajada
+              - entity: sensor.monitor_wan_subida
+                name: Subida
+      - type: grid
+        cards:
+          - type: heading
+            heading: bmax
+            icon: mdi:server
+          - type: gauge
+            entity: sensor.monitor_bmax_cpu
+            name: CPU
+            min: 0
+            max: 100
+            needle: true
+            severity: {green: 0, yellow: 70, red: 90}
+            grid_options: {columns: 4}
+          - type: gauge
+            entity: sensor.monitor_bmax_memoria
+            name: Memoria
+            min: 0
+            max: 100
+            needle: true
+            severity: {green: 0, yellow: 80, red: 92}
+            grid_options: {columns: 4}
+          - type: gauge
+            entity: sensor.monitor_bmax_disco
+            name: Disco
+            min: 0
+            max: 100
+            needle: true
+            severity: {green: 0, yellow: 80, red: 90}
+            grid_options: {columns: 4}
+          - type: tile
+            entity: sensor.monitor_bmax_temperatura
+            name: Temperatura
+          - type: tile
+            entity: sensor.monitor_bmax_disco_libre
+            name: Disco libre
+          - type: tile
+            entity: sensor.monitor_bmax_encendido_desde
+            name: Encendido
+            grid_options: {columns: 12}
+          - type: history-graph
+            hours_to_show: 24
+            entities:
+              - entity: sensor.monitor_bmax_cpu
+                name: CPU
+              - entity: sensor.monitor_bmax_memoria
+                name: Memoria
+              - entity: sensor.monitor_bmax_disco
+                name: Disco
+      - type: grid
+        cards:
+          - type: heading
+            heading: Router
+            icon: mdi:router-wireless
+          - type: tile
+            entity: binary_sensor.monitor_router
+            name: Estado
+            grid_options: {columns: 12}
+          - type: gauge
+            entity: sensor.monitor_router_cpu
+            name: CPU
+            min: 0
+            max: 100
+            needle: true
+            severity: {green: 0, yellow: 70, red: 90}
+            grid_options: {columns: 4}
+          - type: gauge
+            entity: sensor.monitor_router_memoria
+            name: Memoria
+            min: 0
+            max: 100
+            needle: true
+            severity: {green: 0, yellow: 80, red: 92}
+            grid_options: {columns: 4}
+          - type: gauge
+            entity: sensor.monitor_router_temperatura
+            name: Temperatura
+            min: 0
+            max: 100
+            needle: true
+            severity: {green: 0, yellow: 70, red: 85}
+            grid_options: {columns: 4}
+          - type: tile
+            entity: sensor.monitor_router_encendido_desde
+            name: Encendido
+            grid_options: {columns: 12}
+          - type: history-graph
+            hours_to_show: 24
+            entities:
+              - entity: sensor.monitor_router_cpu
+                name: CPU
+              - entity: sensor.monitor_router_memoria
+                name: Memoria
+      - type: grid
+        cards:
+          - type: heading
+            heading: Pi de la impresora
+            icon: mdi:raspberry-pi
+          - type: tile
+            entity: binary_sensor.monitor_pi
+            name: Estado
+            grid_options: {columns: 12}
+          - type: gauge
+            entity: sensor.monitor_pi_cpu
+            name: CPU
+            min: 0
+            max: 100
+            needle: true
+            severity: {green: 0, yellow: 70, red: 90}
+            grid_options: {columns: 4}
+          - type: gauge
+            entity: sensor.monitor_pi_memoria
+            name: Memoria
+            min: 0
+            max: 100
+            needle: true
+            severity: {green: 0, yellow: 80, red: 92}
+            grid_options: {columns: 4}
+          - type: gauge
+            entity: sensor.monitor_pi_disco
+            name: Disco
+            min: 0
+            max: 100
+            needle: true
+            severity: {green: 0, yellow: 80, red: 90}
+            grid_options: {columns: 4}
+          - type: tile
+            entity: sensor.monitor_pi_temperatura
+            name: Temperatura
+          - type: tile
+            entity: sensor.monitor_pi_disco_libre
+            name: Disco libre
+          - type: tile
+            entity: sensor.monitor_pi_encendido_desde
+            name: Encendido
+            grid_options: {columns: 12}
+          - type: history-graph
+            hours_to_show: 24
+            entities:
+              - entity: sensor.monitor_pi_cpu
+                name: CPU
+              - entity: sensor.monitor_pi_memoria
+                name: Memoria
+              - entity: sensor.monitor_pi_disco
+                name: Disco
+      - type: grid
+        cards:
+          - type: heading
+            heading: Contenedores
+            icon: mdi:docker
+          - type: tile
+            entity: sensor.monitor_contenedores
+            name: En marcha
+            grid_options: {columns: 12}
+          - type: markdown
+            title: Los que más memoria usan
+            content: >-
+              {%- set data = state_attr('sensor.monitor_datos', 'result') or [] %}
+              {%- set ns = namespace(rows=[]) %}
+              {%- for r in data if r.metric['__name__'] | default('') == 'ha:container_memory_mib' %}
+              {%- set ns.rows = ns.rows + [{'name': r.metric.name, 'mib': r.value[1] | float(0) | round(0) | int}] %}
+              {%- endfor %}
+
+              | Contenedor | MiB |
+
+              |:--|--:|
+
+              {% for r in ns.rows | sort(attribute='mib', reverse=true) -%}
+              | {{ r.name }} | {{ r.mib }} |
+
+              {% endfor %}
