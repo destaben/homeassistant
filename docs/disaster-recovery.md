@@ -24,6 +24,47 @@ Check the device paths in [docker-compose.yaml](../docker-compose.yaml) before s
 
 Do not run a restore host against the production Zigbee coordinator or network until the recovery plan explicitly calls for cutover. Two active services using the same coordinator or Zigbee network can cause data loss or device instability.
 
+## Home Assistant from an Encrypted Backup
+
+A Home Assistant backup brings back `ha/`: YAML, `secrets.yaml`, registries, users and tokens, custom integrations,
+frontend resources, media, and the database when the backup includes it. Logs, caches and older backup files are left out.
+It also does not contain Zigbee2MQTT, Mosquitto, ESPHome, Matter
+Hub, the HTTPS proxy or the `.env` files. Decrypting it requires the encryption key from the emergency kit, so keep the
+key outside the Home Assistant host.
+
+To restore, start Home Assistant with an empty `ha/` folder and the version that made the backup, or a newer one. Open port
+`8123` directly, choose **Upload backup** on the welcome page, and enter the encryption key. Then:
+
+- Raise `initial_sequence` as described in [tuya-beacon-p1.md](tuya-beacon-p1.md).
+- Check the `custom_components/spook_*` entries. Spook creates them as symlinks, and the backup does not preserve them:
+  in the 2026-12-26 drill, five of seven were missing and two came back as plain folders. If Spook reports a problem,
+  reinstall it at the version in [custom-integrations.md](custom-integrations.md).
+
+### Testing a Backup Without Touching Production
+
+A restored copy holds the real credentials. With network access it would run the automations against the real devices, send
+notifications, compete for the Telegram bot, and write to and prune the off-host backups. Test it without a network:
+
+1. Create an internal network and start a disposable container on it, on a machine other than the production host:
+
+   ```bash
+   mkdir -m 700 ha-drill
+   docker network create --internal ha-drill
+   # On an SELinux host, append :Z to the volume.
+   docker run -d --name ha-drill --network ha-drill --restart no \
+     -v "$PWD/ha-drill:/config" ghcr.io/home-assistant/home-assistant:<backup version>
+   ```
+
+2. Before restoring, confirm that requests from inside the container to the production host and to the internet both fail:
+   `docker exec ha-drill curl -sk -m 6 <url>`. Stop if either one answers.
+3. From the same machine, open `http://<container-ip>:8123` and restore the backup as above.
+4. Compare entities, devices, automations, dashboards and history with production. Integrations that need the network fail,
+   custom integrations whose packages cannot be installed do not load, and the first start takes several minutes.
+5. Remove the container, the network, the folder and the downloaded backup.
+
+The 2026-12-26 drill passed this test with every entity, automation and dashboard present. It did not cover real devices,
+notifications, Bluetooth, or a restore on the production host.
+
 ## Restore Procedure
 
 1. Clone this repository at the intended revision to `/opt/homeassistant`. This single checkout is both the tracked configuration and the Compose working directory.
