@@ -48,6 +48,8 @@ energy:
 recorder:
   auto_purge: true
   purge_keep_days: 7
+  # Default 5 s. Fewer commits spare the eMMC; a power cut can lose up to 30 s of history.
+  commit_interval: 30
 
 shell_command:
   # ASUS laptop: suspend over SSH with a restricted key (forced command on the ASUS, user and address in the secret).
