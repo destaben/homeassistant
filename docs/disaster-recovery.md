@@ -24,10 +24,77 @@ Check the device paths in [docker-compose.yaml](../docker-compose.yaml) before s
 
 Do not run a restore host against the production Zigbee coordinator or network until the recovery plan explicitly calls for cutover. Two active services using the same coordinator or Zigbee network can cause data loss or device instability.
 
+## Home Assistant from an Encrypted Backup
+
+A Home Assistant backup is one source for the runtime data listed in [Recovery Scope](#recovery-scope): it brings back
+`ha/`, including `secrets.yaml`, and the database when the backup includes it. Logs, caches and older backup files are left
+out, as is everything outside `ha/`. If the restored `secrets.yaml` differs from the approved secret store, the store wins.
+
+Decrypting a backup requires its encryption key. Home Assistant offers it as the "emergency kit" download under
+**Settings > System > Backups**. Keep it in the approved secret store, not only on the Home Assistant host.
+
+To restore on a host, this upload replaces copying Home Assistant data by hand in step 2 of the
+[Restore Procedure](#restore-procedure). Keep the checkout as it is (`ha/media/` must exist, and create `ha/faceid_tmp` as
+in step 5), then start the Compose image tag. If the backup was made by a newer version, update the pinned tag first, in
+Git. Port `8123` is plain HTTP: do not type the key into it across the LAN. Tunnel it with
+`ssh -L 8123:127.0.0.1:8123 <host>`, open `http://localhost:8123`, choose **Upload backup** and enter the key.
+
+The restore replaces `ha/`, including tracked files, with the backup's older copies. The approved revision wins: stop Home
+Assistant, review `git status` and `git diff`, run `git checkout -- ha`, and start it again. Then:
+
+- A backup can bring back `ha/www/snapshots`, which is public. Move anything in it to `ha/media/snapshots`.
+- Raise `initial_sequence` as described in [tuya-beacon-p1.md](tuya-beacon-p1.md).
+- Reinstall Spook at the version in [custom-integrations.md](custom-integrations.md): it creates its
+  `custom_components/spook_*` entries as symlinks, and the backup does not preserve them.
+
+### Testing a Backup Without Touching Production
+
+A restored copy holds the real credentials. With network access it would run the automations against the real devices, send
+notifications, compete for the Telegram bot, and write to and prune the off-host backups. Test it without a network:
+
+Run step 5 even if an earlier step fails or is interrupted, and before trying again.
+
+1. Create an internal network and start a disposable container on it, on a machine other than the production host. Use the
+   image tag that made the backup, or a newer one:
+
+   ```bash
+   mkdir -m 700 ha-drill
+   docker network create --internal ha-drill
+   # :Z labels the folder on SELinux hosts and is ignored elsewhere.
+   docker run -d --name ha-drill --network ha-drill --restart no \
+     -v "$PWD/ha-drill:/config:Z" ghcr.io/home-assistant/home-assistant:<backup version>
+   ```
+
+2. Before restoring, check from inside the container that the production host and the internet are unreachable. Use IP
+   addresses, not names:
+
+   ```bash
+   docker exec ha-drill curl --version >/dev/null || echo "STOP: no curl"
+   for url in http://<production IP>:8123 https://1.1.1.1; do
+     docker exec ha-drill curl -sk -m 6 -o /dev/null "$url"; echo "$url -> $?"
+   done
+   ```
+
+   Only exit status `7` (cannot connect) or `28` (timeout) means blocked. Stop on any other value.
+3. From the same machine, so the key never crosses the network, open `http://<container-ip>:8123`, choose **Upload
+   backup** and enter the key.
+4. Compare entities, devices, automations, dashboards and history with production. Integrations that need the network fail,
+   custom integrations whose packages cannot be installed do not load, and the first start takes several minutes.
+5. Remove the container, the network and the restored files, which belong to root, and then the downloaded backup file
+   (by default in the browser's download folder). Run from the folder that holds `ha-drill`:
+
+   ```bash
+   docker rm -f ha-drill
+   docker network rm ha-drill
+   sudo rm -rf ./ha-drill
+   test ! -e ha-drill && echo "restored files removed"
+   ```
+
 ## Restore Procedure
 
 1. Clone this repository at the intended revision to `/opt/homeassistant`. This single checkout is both the tracked configuration and the Compose working directory.
-2. Restore Home Assistant runtime data, Zigbee2MQTT data, ESPHome data (`esphome/`), the `.env` file (mode 0600), and Mosquitto password material into that checkout with their original ownership and permissions. Use [ha/secrets.yaml.example](../ha/secrets.yaml.example) only as a list of secret-key names; obtain values from the approved secret store.
+2. Restore Home Assistant runtime data (from a Home Assistant backup, use
+   [the upload](#home-assistant-from-an-encrypted-backup) instead of copying it), Zigbee2MQTT data, ESPHome data (`esphome/`), the `.env` file (mode 0600), and Mosquitto password material into that checkout with their original ownership and permissions. Use [ha/secrets.yaml.example](../ha/secrets.yaml.example) only as a list of secret-key names; obtain values from the approved secret store.
 3. Restore `matter-hub/data` and `matter-hub/.env` (mode 0600). If the data directory is lost, create a new non-admin, local-only HA user `matter-hub` with a long-lived token, recreate the bridge filtered on the `matter` entity label, and pair it again in Google Home.
 4. Confirm the Mosquitto password file exists in the restored directory mounted as `/etc/mosquitto/passwd`. Keep anonymous access disabled.
 5. Confirm the Home Assistant, Zigbee2MQTT, ESPHome, and Mosquitto mount paths in [docker-compose.yaml](../docker-compose.yaml) exist inside `/opt/homeassistant`. Adjust only verified replacement-hardware paths; do not add credentials to Compose. Create the private scratch folder of the cat detector, which `allowlist_external_dirs` requires to exist: `mkdir -m 700 ha/faceid_tmp`.
@@ -64,7 +131,7 @@ Do not run a restore host against the production Zigbee coordinator or network u
 
 7. Install the custom integrations and plugins first (step 9) when they are required to load the restored configuration. From `/opt/homeassistant`, start the restored stack with `docker compose pull`, `docker compose up -d`, and `docker compose ps`. Do not start or restart the production deployment merely to test this document.
 8. In Home Assistant, run **Developer Tools → YAML → Check configuration** before any production reload or restart.
-9. Install the custom integrations and plugins at the versions in [custom-integrations.md](custom-integrations.md). Browser Mod is installed but no dashboard uses it since «Principal» was removed (2026-12-22); it is intentionally not tracked.
+9. Install the custom integrations and plugins at the versions in [custom-integrations.md](custom-integrations.md). Browser Mod is installed but no dashboard uses it since «Principal» was removed (2026-12-22); it is installed from that table and not kept in Git.
 
 ## Post-Restore Verification
 
