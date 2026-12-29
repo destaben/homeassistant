@@ -26,19 +26,21 @@ Do not run a restore host against the production Zigbee coordinator or network u
 
 ## Home Assistant from an Encrypted Backup
 
-A Home Assistant backup brings back `ha/`: YAML, `secrets.yaml`, registries, users and tokens, custom integrations,
-frontend resources, media, and the database when the backup includes it. Logs, caches and older backup files are left out.
-It also does not contain Zigbee2MQTT, Mosquitto, ESPHome, Matter
-Hub, the HTTPS proxy or the `.env` files. Decrypting it requires the encryption key from the emergency kit, so keep the
-key outside the Home Assistant host.
+A Home Assistant backup is one source for the runtime data listed in [Recovery Scope](#recovery-scope): it brings back
+`ha/`, including `secrets.yaml`, and the database when the backup includes it. Logs, caches and older backup files are left
+out, as is everything outside `ha/`. If the restored `secrets.yaml` differs from the approved secret store, the store wins.
 
-To restore, start Home Assistant with an empty `ha/` folder and the version that made the backup, or a newer one. Open port
-`8123` directly, choose **Upload backup** on the welcome page, and enter the encryption key. Then:
+Decrypting a backup requires its encryption key. Home Assistant offers it as the "emergency kit" download under
+**Settings > System > Backups**. Keep it in the approved secret store, not only on the Home Assistant host.
+
+To restore on a host, keep the checkout as it is (`ha/media/` must exist, and create `ha/faceid_tmp` as in the procedure
+below), then start Home Assistant with the version that made the backup, or a newer one. The restore replaces the files in
+`ha/`, so review `git status` afterwards. Port `8123` is plain HTTP: do not type the key into it across the LAN. Tunnel it
+with `ssh -L 8123:127.0.0.1:8123 <host>`, open `http://localhost:8123`, choose **Upload backup** and enter the key. Then:
 
 - Raise `initial_sequence` as described in [tuya-beacon-p1.md](tuya-beacon-p1.md).
-- Check the `custom_components/spook_*` entries. Spook creates them as symlinks, and the backup does not preserve them:
-  in the 2026-12-26 drill, five of seven were missing and two came back as plain folders. If Spook reports a problem,
-  reinstall it at the version in [custom-integrations.md](custom-integrations.md).
+- Check the `custom_components/spook_*` entries. Spook creates them as symlinks, and the backup does not preserve them. If
+  Spook reports a problem, reinstall it at the version in [custom-integrations.md](custom-integrations.md).
 
 ### Testing a Backup Without Touching Production
 
@@ -50,20 +52,18 @@ notifications, compete for the Telegram bot, and write to and prune the off-host
    ```bash
    mkdir -m 700 ha-drill
    docker network create --internal ha-drill
-   # On an SELinux host, append :Z to the volume.
+   # :Z labels the folder on SELinux hosts and is ignored elsewhere.
    docker run -d --name ha-drill --network ha-drill --restart no \
-     -v "$PWD/ha-drill:/config" ghcr.io/home-assistant/home-assistant:<backup version>
+     -v "$PWD/ha-drill:/config:Z" ghcr.io/home-assistant/home-assistant:<backup version>
    ```
 
 2. Before restoring, confirm that requests from inside the container to the production host and to the internet both fail:
    `docker exec ha-drill curl -sk -m 6 <url>`. Stop if either one answers.
-3. From the same machine, open `http://<container-ip>:8123` and restore the backup as above.
+3. From the same machine, so the key never crosses the network, open `http://<container-ip>:8123`, choose **Upload
+   backup** and enter the key.
 4. Compare entities, devices, automations, dashboards and history with production. Integrations that need the network fail,
    custom integrations whose packages cannot be installed do not load, and the first start takes several minutes.
 5. Remove the container, the network, the folder and the downloaded backup.
-
-The 2026-12-26 drill passed this test with every entity, automation and dashboard present. It did not cover real devices,
-notifications, Bluetooth, or a restore on the production host.
 
 ## Restore Procedure
 
