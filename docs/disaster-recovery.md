@@ -42,6 +42,7 @@ Git. Port `8123` is plain HTTP: do not type the key into it across the LAN. Tunn
 The restore replaces `ha/`, including tracked files, with the backup's older copies. The approved revision wins: stop Home
 Assistant, review `git status` and `git diff`, run `git checkout -- ha`, and start it again. Then:
 
+- A backup can bring back `ha/www/snapshots`, which is public. Move anything in it to `ha/media/snapshots`.
 - Raise `initial_sequence` as described in [tuya-beacon-p1.md](tuya-beacon-p1.md).
 - Reinstall Spook at the version in [custom-integrations.md](custom-integrations.md): it creates its
   `custom_components/spook_*` entries as symlinks, and the backup does not preserve them.
@@ -79,8 +80,15 @@ Run step 5 even if an earlier step fails or is interrupted, and before trying ag
    backup** and enter the key.
 4. Compare entities, devices, automations, dashboards and history with production. Integrations that need the network fail,
    custom integrations whose packages cannot be installed do not load, and the first start takes several minutes.
-5. Remove the container (`docker rm -f ha-drill`), the network (`docker network rm ha-drill`), the `ha-drill` folder
-   (its files belong to root) and the downloaded backup file.
+5. Remove the container, the network and the restored files, which belong to root, and then the downloaded backup file
+   (by default in the browser's download folder). Run from the folder that holds `ha-drill`:
+
+   ```bash
+   docker rm -f ha-drill
+   docker network rm ha-drill
+   sudo rm -rf ./ha-drill
+   test ! -e ha-drill && echo "restored files removed"
+   ```
 
 ## Restore Procedure
 
