@@ -36,7 +36,7 @@ Prometheus (homelab-infra)                       Home Assistant (this repository
   across restarts, so the 04:00 reboot neither repeats nor clears them. An alert counts as cleared only when it is
   neither firing nor pending and its target has been scraped steadily for 2 minutes (`ha:up_settled`). Switching the
   Pi off with an alert active therefore sends no "Resuelto"; it is sent once the Pi is back and really fine.
-- Each container and each mount point is its own alert.
+- Each container, each mount point and each kind of suspect account of the game is its own alert.
 - On the very first start there is no earlier list, so alerts already active then only show on the dashboard.
 - With the internet down the push cannot leave the house, so `WanSessionDown` is normally seen only on the
   dashboard. With bmax or Home Assistant down there are no notifications at all.

@@ -11,9 +11,9 @@
   {%- endif -%}
 {%- endmacro -%}
 
-{#- Identity of an alert: "name|job|container or mount point". -#}
+{#- Identity of an alert: "name|job|container, mount point or kind of suspect". -#}
 {%- macro alert_key(metric) -%}
-  {{ metric.alertname }}|{{ metric.job | default('') }}|{{ metric.name | default(metric.mountpoint | default('')) }}
+  {{ metric.alertname }}|{{ metric.job | default('') }}|{{ metric.name | default(metric.mountpoint | default(metric.kind | default(''))) }}
 {%- endmacro -%}
 
 {#- Active alerts as a JSON list of keys, from the `result` list of a Prometheus answer and the previous list.
@@ -54,7 +54,18 @@
     'WanPortErrors': 'Errores en el puerto WAN',
     'TargetDown': 'Prometheus no recibe datos',
     'PiUnderVoltage': 'La Pi de la impresora ha tenido baja tensión',
-    'PiDown': 'La Pi de la impresora no responde (apagada o colgada)'} -%}
+    'PiDown': 'La Pi de la impresora no responde (apagada o colgada)',
+    'FormicopolisWorldBroken': 'Formicopolis: un valle está en un estado que las reglas no permiten',
+    'FormicopolisSuspect': 'Formicopolis: cuentas sospechosas (números en el registro del servidor)',
+    'FormicopolisSlow': 'Formicopolis: el servidor está cerca de su límite',
+    'FormicopolisEmptied': 'Formicopolis: había gente y ahora no queda nadie conectado; mira el túnel',
+    'FormicopolisFaults': 'Formicopolis: varios fallos en los teléfonos en la última hora',
+    'FormicopolisPhonesSlow': 'Formicopolis: muchos teléfonos van a menos de 30 imágenes por segundo',
+    'FormicopolisKnocking': 'Formicopolis: muchas conexiones rechazadas en 10 minutos',
+    'FormicopolisNotReturning': 'Formicopolis: pocos jugadores vuelven al día siguiente',
+    'FormicopolisBackupStale': 'Formicopolis: sin copia de seguridad desde hace más de 2 días'} -%}
+  {%- set suspects = {'sleepless': 'juega sin dormir', 'clockwork': 'ritmo de programa',
+                      'broken_app': 'app modificada', 'feeder': 'regalos en un solo sentido'} -%}
   {%- set hosts = {'homeasistant': 'bmax', 'inmortalwrt': 'router', 'ender3v3se_node_exporter': 'Pi impresora',
                    'cadvisor': 'contenedores', 'prometheus': 'Prometheus'} -%}
   {%- set name, job, detail = key.split('|') -%}
@@ -62,5 +73,5 @@
   {%- set target = (host ~ ' ' ~ (detail if detail != '/' else '')) | trim -%}
   {%- set needs_target = name not in texts
      or name in ['DiskFreeLow', 'MemoryAvailableLow', 'ContainerRestarting', 'TargetDown'] -%}
-  {{ texts.get(name, name) }}{{ ' · ' ~ target if target and needs_target else '' }}
+  {{ texts.get(name, name) }}{{ ' · ' ~ suspects.get(detail, detail) if name == 'FormicopolisSuspect' and detail else '' }}{{ ' · ' ~ target if target and needs_target else '' }}
 {%- endmacro -%}
